@@ -1085,7 +1085,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
-        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+        import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
         // Your web app's Firebase configuration (Singapore asia-southeast1 RTDB)
         const firebaseConfig = {
@@ -1143,19 +1143,25 @@
             }
         });
 
-        // ฟังก์ชันเขียนข้อมูลขึ้น Firebase Realtime Database
+        // ฟังก์ชันเขียนข้อมูลขึ้น Firebase Realtime Database แบบอัปเดตแยกส่วน (ป้องกันข้อมูลทับหรือหาย)
         window.pushStoreToFirebase = async function(payload) {
             try {
                 setFirebaseSyncBadge('syncing');
                 const cleanPayload = JSON.parse(JSON.stringify(payload));
                 cleanPayload.updatedAt = Date.now();
-                await set(storeRootRef, cleanPayload);
+                await update(storeRootRef, cleanPayload);
                 setFirebaseSyncBadge('connected');
             } catch (err) {
                 console.error('Firebase write error:', err);
                 setFirebaseSyncBadge('offline');
+                const isPermError = String(err?.code || err?.message || '').toUpperCase().includes('PERMISSION_DENIED');
                 if (typeof window.showToast === 'function') {
-                    window.showToast('ไม่สามารถบันทึกขึ้น Firebase ได้: ' + (err.message || 'ตรวจสอบสิทธิ์ Database Rules'), 'error');
+                    window.showToast(
+                        isPermError
+                            ? 'Firebase ปฏิเสธการบันทึก (PERMISSION_DENIED): กรุณาเปิดสิทธิ์ .read และ .write ใน Realtime Database Rules'
+                            : 'ไม่สามารถบันทึกขึ้น Firebase ได้: ' + (err.message || 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต'),
+                        'error'
+                    );
                 }
             }
         };
@@ -1165,7 +1171,7 @@
             try {
                 const initialSnap = await get(storeRootRef);
                 if (!initialSnap.exists()) {
-                    // หากฐานข้อมูล Firebase ยังว่างอยู่ ให้อัปโหลดข้อมูลเริ่มต้นขึ้นไปทันที
+                    // หากฐานข้อมูล Firebase ยังว่างอยู่จริง ให้อัปโหลดข้อมูลเริ่มต้นขึ้นไปทันที
                     if (typeof window.buildCloudPayload === 'function') {
                         await window.pushStoreToFirebase(window.buildCloudPayload());
                     }
@@ -1174,6 +1180,10 @@
                 }
             } catch (err) {
                 console.error('Firebase initial fetch error:', err);
+                const isPermError = String(err?.code || err?.message || '').toUpperCase().includes('PERMISSION_DENIED');
+                if (isPermError && typeof window.showToast === 'function') {
+                    window.showToast('Firebase ไม่อนุญาตให้อ่านข้อมูล (PERMISSION_DENIED): กรุณาเช็ก Rules ใน Firebase Console', 'error');
+                }
             }
 
             // รับอัปเดตสดทันทีเมื่อแอดมินหรือลูกค้าคนอื่นทำรายการ
@@ -1386,25 +1396,9 @@
             editingAccountId: null,
             editingAccountQrData: '',
             customerOrderFilter: 'all',
-            orders: saved?.orders ? normalizeOrders(saved.orders) : [
-                {
-                    id: 'ORD-9012',
-                    customerAccountId: 'demo-member-01',
-                    customerContact: 'demo@carcodes24h.com',
-                    customer: 'SpeedRacer99',
-                    itemsSummary: 'โค้ดรถ Hypercar Limited V12 x1',
-                    receivingAccountLabel: 'พร้อมเพย์ (PromptPay) • 089-999-9999',
-                    price: 129,
-                    status: 'จัดส่งสำเร็จ',
-                    deliveredCodes: ['HYPER-V12-1029-OLD'],
-                    slipImage: null,
-                    slipData: null,
-                    slipFileName: 'slip_verified_9012.png',
-                    slipName: 'slip_verified_9012.png',
-                    slipHash: 'seed_hash_9012',
-                    time: 'เมื่อ 12 นาทีที่แล้ว'
-                }
-            ]
+            orders: saved?.orders
+                ? normalizeOrders(saved.orders.filter(o => o && o.id !== 'ORD-9012' && o.customerContact !== 'demo@carcodes24h.com'))
+                : []
         };
 
         // ซิงก์รายการในตะกร้าให้สอดคล้องกับสต็อกจริง
@@ -1488,7 +1482,13 @@
                 }
 
                 if (Array.isArray(cloudData.orders)) {
-                    state.orders = normalizeOrders(cloudData.orders);
+                    const cleanedOrders = cloudData.orders.filter(
+                        o => o && o.id !== 'ORD-9012' && o.customerContact !== 'demo@carcodes24h.com'
+                    );
+                    state.orders = normalizeOrders(cleanedOrders);
+                    if (cleanedOrders.length !== cloudData.orders.length && typeof window.pushStoreToFirebase === 'function') {
+                        setTimeout(() => window.pushStoreToFirebase(window.buildCloudPayload()), 300);
+                    }
                 }
 
                 if (cloudData.adminOnline !== undefined) {
