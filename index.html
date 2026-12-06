@@ -866,22 +866,30 @@
                     </select>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center bg-slate-950/85 p-3 rounded-xl border border-blue-500/25">
-                    <div class="sm:col-span-8 space-y-1">
-                        <div id="modal-bank-label" class="text-xs font-bold text-emerald-300">พร้อมเพย์ (PromptPay)</div>
-                        <div class="flex items-center gap-2">
-                            <span id="modal-account-number" class="text-base font-extrabold font-mono text-white tracking-wide">089-999-9999</span>
-                            <button onclick="copyPaymentAccount()" class="px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
-                                <i data-lucide="copy" class="w-3 h-3"></i> คัดลอก
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-slate-950/90 p-3.5 rounded-xl border border-cyan-400/30">
+                    <div class="sm:col-span-7 space-y-1.5">
+                        <div id="modal-bank-label" class="text-sm font-bold text-emerald-300">พร้อมเพย์ (PromptPay)</div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="modal-account-number" class="text-base sm:text-lg font-extrabold font-mono text-white tracking-wide">089-999-9999</span>
+                            <button type="button" onclick="copyPaymentAccount()" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 text-[11px] font-semibold flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกเลขบัญชี
                             </button>
                         </div>
                         <div id="modal-account-holder" class="text-xs text-gray-200">ชื่อบัญชี: ร้าน CARCODES24H</div>
                         <div id="modal-account-note" class="text-[11px] text-amber-300"></div>
-                        <div class="pt-1 text-xs text-blue-200/80">ยอดที่ต้องโอน: <span id="modal-amount" class="text-emerald-300 font-extrabold text-lg">฿0.00</span></div>
+                        <div class="pt-1.5 text-xs text-blue-200/85">ยอดที่ต้องโอน (สิบถ้วน): <span id="modal-amount" class="text-emerald-300 font-extrabold text-xl">฿0</span></div>
                     </div>
-                    <div class="sm:col-span-4 flex flex-col items-center justify-center bg-white p-2 rounded-xl shadow">
-                        <img id="modal-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=CARCODES24H" alt="Transfer QR" class="w-28 h-28 object-contain">
-                        <span class="text-[10px] font-bold text-gray-800 mt-1">QR โอนเงิน</span>
+                    <div class="sm:col-span-5 flex flex-col items-center justify-center bg-white p-3 rounded-2xl shadow-lg border-2 border-cyan-300">
+                        <img id="modal-qr-img" crossorigin="anonymous" onclick="openQrZoomModal()" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CARCODES24H" alt="Transfer QR" title="คลิกเพื่อขยาย QR Code" class="w-40 h-40 sm:w-44 sm:h-44 object-contain cursor-pointer">
+                        <span class="text-[11px] font-extrabold text-slate-900 mt-1.5">สแกน QR Code เพื่อโอนเงิน</span>
+                        <div class="mt-2 flex items-center gap-1.5 w-full">
+                            <button type="button" onclick="savePaymentQrCode()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> บันทึก QR Code
+                            </button>
+                            <button type="button" onclick="openQrZoomModal()" class="py-1.5 px-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold transition" title="ขยายดู QR ชัดๆ">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -969,6 +977,27 @@
             <h3 class="text-base font-bold text-white mb-3">หลักฐานสลิปโอนเงิน</h3>
             <img id="slip-modal-img" src="" alt="Slip Evidence" class="max-h-96 mx-auto rounded-xl border border-blue-500/30 object-contain mb-3">
             <div id="slip-modal-meta" class="text-xs text-blue-200/80"></div>
+        </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- MODAL 4.5: ขยายดู & บันทึก QR Code โอนเงิน   -->
+    <!-- ========================================== -->
+    <div id="qr-zoom-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeQrZoomModal()">
+        <div class="bg-roblox-card border border-cyan-400/50 rounded-2xl max-w-sm w-full p-5 shadow-2xl relative text-center space-y-3" onclick="event.stopPropagation()">
+            <button onclick="closeQrZoomModal()" class="absolute top-3 right-3 text-gray-400 hover:text-white p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-base font-extrabold text-white">สแกนหรือบันทึก QR Code รับเงิน</h3>
+            <p id="qr-zoom-meta" class="text-xs text-cyan-300 font-semibold"></p>
+            <div class="bg-white p-4 rounded-2xl inline-block shadow-xl border-2 border-cyan-400">
+                <img id="qr-zoom-img" crossorigin="anonymous" src="" alt="QR Code" class="w-64 h-64 object-contain mx-auto">
+            </div>
+            <div class="text-sm font-extrabold text-emerald-300" id="qr-zoom-amount"></div>
+            <button type="button" onclick="savePaymentQrCode()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg">
+                <i data-lucide="download" class="w-4 h-4"></i> บันทึกรูป QR Code ลงเครื่อง
+            </button>
         </div>
     </div>
 
@@ -1425,7 +1454,11 @@
         }
 
         const initialLoggedInAccount = saved?.currentCustomerAccountId
-            ? customerAccounts.find(a => a.id === saved.currentCustomerAccountId) || null
+            ? (customerAccounts.find(a => a.id === saved.currentCustomerAccountId) || (rememberedCustomer?.contact ? {
+                id: saved.currentCustomerAccountId,
+                contact: rememberedCustomer.contact,
+                defaultRobloxName: rememberedCustomer.defaultRobloxName || ''
+            } : null))
             : null;
 
         let state = {
@@ -1523,9 +1556,13 @@
 
                 if (Array.isArray(cloudData.customerAccounts)) {
                     customerAccounts = cloudData.customerAccounts;
-                    if (state.currentCustomerAccount) {
-                        const refreshed = customerAccounts.find(a => a.id === state.currentCustomerAccount.id);
-                        if (refreshed) state.currentCustomerAccount = refreshed;
+                    const savedLocal = loadSavedData();
+                    const targetAccId = state.currentCustomerAccount?.id || savedLocal?.currentCustomerAccountId;
+                    if (targetAccId) {
+                        const refreshed = customerAccounts.find(a => a.id === targetAccId);
+                        if (refreshed) {
+                            state.currentCustomerAccount = refreshed;
+                        }
                     }
                 }
 
@@ -2335,10 +2372,11 @@
                 `).join('');
             }
 
-            document.getElementById('summary-subtotal').textContent = `฿${subtotal.toFixed(2)}`;
-            document.getElementById('summary-price').textContent = `฿${netTotal.toFixed(2)}`;
-            document.getElementById('drawer-subtotal').textContent = `฿${subtotal.toFixed(2)}`;
-            document.getElementById('drawer-total').textContent = `฿${netTotal.toFixed(2)}`;
+            const roundedDisplayTotal = netTotal > 0 ? Math.max(10, Math.round(netTotal / 10) * 10) : 0;
+            document.getElementById('summary-subtotal').textContent = `฿${subtotal}`;
+            document.getElementById('summary-price').textContent = `฿${roundedDisplayTotal}`;
+            document.getElementById('drawer-subtotal').textContent = `฿${subtotal}`;
+            document.getElementById('drawer-total').textContent = `฿${roundedDisplayTotal}`;
 
             const sumDiscRow = document.getElementById('summary-discount-row');
             const drwDiscRow = document.getElementById('drawer-discount-row');
@@ -2406,8 +2444,8 @@
                 return;
             }
 
-            const randomSatang = (Math.floor(Math.random() * 89) + 10) / 100;
-            currentCheckoutAmount = (netTotal + randomSatang).toFixed(2);
+            const roundedTenTotal = netTotal > 0 ? Math.max(10, Math.round(netTotal / 10) * 10) : 0;
+            currentCheckoutAmount = String(roundedTenTotal);
 
             document.getElementById('modal-customer-account').textContent = state.currentCustomerAccount.contact;
             document.getElementById('modal-username').textContent = state.carBuyerName;
@@ -2545,6 +2583,56 @@
             const accNum = document.getElementById('modal-account-number').textContent.trim();
             copyText(accNum);
         }
+
+        function openQrZoomModal() {
+            const qrSrc = document.getElementById('modal-qr-img')?.src;
+            if (!qrSrc) return;
+            document.getElementById('qr-zoom-img').src = qrSrc;
+            const bank = document.getElementById('modal-bank-label')?.textContent || '';
+            const acc = document.getElementById('modal-account-number')?.textContent || '';
+            const amt = document.getElementById('modal-amount')?.textContent || '';
+            document.getElementById('qr-zoom-meta').textContent = `${bank} (${acc})`;
+            document.getElementById('qr-zoom-amount').textContent = `ยอดที่ต้องโอน: ${amt}`;
+            document.getElementById('qr-zoom-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeQrZoomModal() {
+            document.getElementById('qr-zoom-modal').classList.add('hidden');
+        }
+
+        async function savePaymentQrCode() {
+            const qrImg = document.getElementById('modal-qr-img');
+            if (!qrImg || !qrImg.src) return;
+            const fileName = `CARCODES24H-QR-${currentCheckoutAmount || 'PAY'}.png`;
+            try {
+                if (qrImg.src.startsWith('data:')) {
+                    const a = document.createElement('a');
+                    a.href = qrImg.src;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    showToast('บันทึกรูป QR Code ลงเครื่องเรียบร้อยแล้ว', 'success');
+                    return;
+                }
+                const resp = await fetch(qrImg.src, { mode: 'cors' });
+                const blob = await resp.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                showToast('บันทึกรูป QR Code ลงเครื่องเรียบร้อยแล้ว', 'success');
+            } catch (err) {
+                window.open(qrImg.src, '_blank');
+                showToast('เปิดรูป QR Code เต็มจอแล้ว กดค้างที่รูปเพื่อบันทึกลงเครื่องได้เลย', 'info');
+            }
+        }
+
 
         function closePaymentModal() {
             document.getElementById('payment-modal').classList.add('hidden');
@@ -2994,7 +3082,7 @@
                             <span class="px-3 py-1 rounded-full text-xs font-bold ${statusBadgeClass}">
                                 ${order.status}
                             </span>
-                            <div class="text-lg font-extrabold text-emerald-300">฿${Number(order.price).toFixed(2)}</div>
+                            <div class="text-lg font-extrabold text-emerald-300">฿${Number.isInteger(Number(order.price)) ? Number(order.price) : Number(order.price).toFixed(2)}</div>
                             ${slipSrc ? `
                                 <button onclick="openSlipModal('${order.id}')" class="px-2.5 py-1 rounded-lg bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/35 text-fuchsia-200 text-[11px] font-semibold flex items-center gap-1 transition">
                                     <i data-lucide="image" class="w-3.5 h-3.5"></i> ดูสลิปที่แนบ
@@ -3025,12 +3113,12 @@
             if (typeof slipSrc === 'string' && slipSrc.startsWith('data:image/')) {
                 imgEl.src = slipSrc;
                 imgEl.classList.remove('hidden');
-                metaEl.innerHTML = `ออเดอร์ #${order.id} • บัญชี: ${order.customerContact || '-'} • ผู้ซื้อ ${order.customer} • ยอด ฿${Number(order.price).toFixed(2)}`;
+                metaEl.innerHTML = `ออเดอร์ #${order.id} • บัญชี: ${order.customerContact || '-'} • ผู้ซื้อ ${order.customer} • ยอด ฿${Number.isInteger(Number(order.price)) ? Number(order.price) : Number(order.price).toFixed(2)}`;
             } else {
                 imgEl.src = '';
                 imgEl.classList.add('hidden');
                 metaEl.innerHTML = `
-                    <div class="mb-2">ออเดอร์ #${order.id} • บัญชี: ${order.customerContact || '-'} • ผู้ซื้อ ${order.customer} • ไฟล์: <span class="text-white font-semibold">${fileName}</span> • ยอด ฿${Number(order.price).toFixed(2)}</div>
+                    <div class="mb-2">ออเดอร์ #${order.id} • บัญชี: ${order.customerContact || '-'} • ผู้ซื้อ ${order.customer} • ไฟล์: <span class="text-white font-semibold">${fileName}</span> • ยอด ฿${Number.isInteger(Number(order.price)) ? Number(order.price) : Number(order.price).toFixed(2)}</div>
                     <a href="${slipSrc}" download="${fileName}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition">
                         <i data-lucide="download" class="w-4 h-4"></i> ดาวน์โหลด / เปิดไฟล์สลิป
                     </a>
@@ -3193,7 +3281,11 @@
                 manageList.appendChild(card);
             });
 
-            const pendingCount = state.orders.filter(o => o.status !== 'จัดส่งสำเร็จ' && o.status !== 'ปฏิเสธ / ยกเลิก').length;
+            const normalizeStatus = (s) => String(s || '').trim();
+            const isOrderApproved = (o) => ['จัดส่งสำเร็จ', 'อนุมัติแล้ว', 'approved', 'completed'].includes(normalizeStatus(o.status).toLowerCase());
+            const isOrderRejected = (o) => ['ปฏิเสธ / ยกเลิก', 'ปฏิเสธ', 'ยกเลิก', 'rejected', 'cancelled'].includes(normalizeStatus(o.status).toLowerCase());
+            const isOrderPending = (o) => !isOrderApproved(o) && !isOrderRejected(o);
+            const pendingCount = state.orders.filter(isOrderPending).length;
             const pendingBadge = document.getElementById('pending-orders-badge');
             if (pendingBadge) {
                 pendingBadge.textContent = `รอตรวจสอบ ${pendingCount} รายการ`;
@@ -3201,9 +3293,9 @@
 
             const searchTerm = (document.getElementById('admin-order-search')?.value || '').trim().toLowerCase();
             const filteredOrders = state.orders.filter(o => {
-                const isDone = o.status === 'จัดส่งสำเร็จ';
-                const isRejected = o.status === 'ปฏิเสธ / ยกเลิก';
-                const isPending = !isDone && !isRejected;
+                const isDone = isOrderApproved(o);
+                const isRejected = isOrderRejected(o);
+                const isPending = isOrderPending(o);
 
                 if (adminOrderFilter === 'pending' && !isPending) return false;
                 if (adminOrderFilter === 'approved' && !isDone) return false;
@@ -3224,8 +3316,8 @@
             }
 
             filteredOrders.forEach((o) => {
-                const isDone = o.status === 'จัดส่งสำเร็จ';
-                const isRejected = o.status === 'ปฏิเสธ / ยกเลิก';
+                const isDone = isOrderApproved(o);
+                const isRejected = isOrderRejected(o);
                 const codesArr = Array.isArray(o.deliveredCodes)
                     ? o.deliveredCodes
                     : (o.deliveredCode ? [o.deliveredCode] : []);
@@ -3284,19 +3376,28 @@
                     `;
 
                 const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/60 transition';
                 tr.innerHTML = `
-                    <td class="py-3 px-2 font-mono text-gray-200">#${o.id}<span class="block text-[10px] text-gray-400">${o.time}</span></td>
-                    <td class="py-3 px-2">
+                    <td class="py-3 px-2 font-mono text-gray-200 align-top">
+                        <div>#${o.id}</div>
+                        <span class="block text-[10px] text-gray-400">${o.time}</span>
+                        <div class="mt-1.5 sm:hidden">
+                            <button type="button" onclick="openOrderInspectModal('${o.id}')" class="px-2 py-1 rounded-md bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[10px] font-bold whitespace-nowrap">
+                                ตรวจ/อนุมัติ
+                            </button>
+                        </div>
+                    </td>
+                    <td class="py-3 px-2 align-top">
                         <div class="font-semibold text-white">${o.customer}</div>
-                        <div class="text-[11px] text-cyan-300 truncate max-w-[140px]" title="${o.customerContact || ''}">${o.customerContact || '-'}</div>
+                        <div class="text-[11px] text-cyan-300 truncate max-w-[125px] sm:max-w-[140px]" title="${o.customerContact || ''}">${o.customerContact || '-'}</div>
                     </td>
-                    <td class="py-3 px-2 text-gray-200 max-w-[180px]" title="${o.itemsSummary}">
+                    <td class="py-3 px-2 text-gray-200 max-w-[160px] sm:max-w-[180px] align-top" title="${o.itemsSummary}">
                         <div class="truncate">${o.itemsSummary}</div>
-                        <div class="text-emerald-300 font-bold">฿${Number(o.price).toFixed(2)}</div>
+                        <div class="text-emerald-300 font-bold">฿${Number.isInteger(Number(o.price)) ? Number(o.price) : Number(o.price).toFixed(2)}</div>
                     </td>
-                    <td class="py-3 px-2">${slipCellHtml}</td>
-                    <td class="py-3 px-2">${statusAndCodeHtml}</td>
-                    <td class="py-3 px-2 text-right">${actionCellHtml}</td>
+                    <td class="py-3 px-2 align-top">${slipCellHtml}</td>
+                    <td class="py-3 px-2 align-top">${statusAndCodeHtml}</td>
+                    <td class="py-3 px-2 text-right align-top">${actionCellHtml}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -3783,7 +3884,7 @@
             document.getElementById('inspect-time').textContent = order.time || '-';
             document.getElementById('inspect-account').textContent = order.receivingAccountLabel || 'บัญชีร้านค้า';
             document.getElementById('inspect-items').textContent = order.itemsSummary || '-';
-            document.getElementById('inspect-price').textContent = `฿${Number(order.price).toFixed(2)}`;
+            document.getElementById('inspect-price').textContent = `฿${Number.isInteger(Number(order.price)) ? Number(order.price) : Number(order.price).toFixed(2)}`;
 
             const statusBadge = document.getElementById('inspect-status-badge');
             if (isDone) {
@@ -3955,5 +4056,75 @@
             showToast(`อนุมัติด่วนออเดอร์ #${order.id} และส่งโค้ดขึ้น Firebase เรียบร้อยแล้ว`, 'success');
         }
     </script>
+
+    <!-- ========================================================== -->
+    <!-- IN-APP BROWSER DETECTOR (TIKTOK / MESSENGER / LINE)         -->
+    <!-- ========================================================== -->
+    <script>
+        (function() {
+            const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+            const isInApp = /BytedanceWebview|musical_ly|TikTok|FBAN|FBAV|Messenger|Line\//i.test(ua);
+            const isAndroid = /Android/i.test(ua);
+
+            if (isInApp) {
+                const currentUrl = window.location.href;
+
+                // Android: พยายามดีดเปิดใน Google Chrome อัตโนมัติเพื่อให้จำข้อมูลลูกค้าและ Firebase เสถียร
+                if (isAndroid && !sessionStorage.getItem('CARCODES24H_INTENT_TRIED')) {
+                    sessionStorage.setItem('CARCODES24H_INTENT_TRIED', '1');
+                    const cleanUrl = currentUrl.replace(/^https?:\/\//, '');
+                    window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+                }
+
+                window.addEventListener('DOMContentLoaded', function() {
+                    if (document.getElementById('inapp-browser-banner')) return;
+                    const banner = document.createElement('div');
+                    banner.id = 'inapp-browser-banner';
+                    banner.className = 'fixed inset-0 z-[9999] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4';
+                    banner.innerHTML = `
+                        <div class="max-w-sm w-full bg-roblox-card border border-cyan-400/50 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+                            <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center mx-auto text-cyan-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white">กรุณาเปิดร้านในเบราว์เซอร์หลัก</h3>
+                            <p class="text-xs text-blue-100/90 leading-relaxed">
+                                คุณกำลังเปิดลิงก์ผ่านแอปแชท (TikTok / Messenger) ซึ่งอาจทำให้ระบบไม่จำการล็อกอินและออเดอร์<br><br>
+                                กรุณากดปุ่ม <b class="text-cyan-300">•••</b> มุมขวาบน แล้วเลือก<br>
+                                <b class="text-emerald-300">"เปิดในเบราว์เซอร์" (Chrome / Safari)</b>
+                            </p>
+                            <div class="space-y-2 pt-1">
+                                <button type="button" id="inapp-copy-url-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs shadow-lg transition">
+                                    คัดลอกลิงก์ไปเปิดใน Chrome / Safari
+                                </button>
+                                <button type="button" id="inapp-dismiss-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-300 text-[11px] font-semibold transition">
+                                    รับทราบ / ใช้งานต่อในหน้านี้
+                                </button>
+                            </div>
+                            <div id="inapp-copy-done" class="hidden text-xs font-bold text-emerald-300">
+                                คัดลอกลิงก์แล้ว! นำไปวางใน Chrome หรือ Safari ได้เลย
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(banner);
+
+                    document.getElementById('inapp-copy-url-btn').onclick = function() {
+                        const temp = document.createElement('textarea');
+                        temp.value = currentUrl;
+                        document.body.appendChild(temp);
+                        temp.select();
+                        try { document.execCommand('copy'); } catch (e) {}
+                        document.body.removeChild(temp);
+                        if (navigator.clipboard) navigator.clipboard.writeText(currentUrl).catch(() => {});
+                        document.getElementById('inapp-copy-done').classList.remove('hidden');
+                    };
+
+                    document.getElementById('inapp-dismiss-btn').onclick = function() {
+                        banner.remove();
+                    };
+                });
+            }
+        })();
+    </script>
+
 </body>
 </html>
