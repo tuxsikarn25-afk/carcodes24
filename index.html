@@ -106,24 +106,7 @@
                         <span id="order-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-white rounded-full">0</span>
                     </button>
 
-                    <!-- ปุ่มเข้าสู่ระบบ / สมัครสมาชิก (แสดงเมื่อยังไม่ล็อกอิน) -->
-                    <button id="nav-auth-btn" onclick="openCustomerAuthModal('login')" class="px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 hover:from-blue-500 hover:to-fuchsia-500 text-xs sm:text-sm font-bold text-white shadow-md shadow-indigo-500/35 transition flex items-center gap-1 whitespace-nowrap shrink-0">
-                        <i data-lucide="log-in" class="w-4 h-4 shrink-0"></i>
-                        <span class="hidden sm:inline">เข้าสู่ระบบ / สมัครสมาชิก</span>
-                        <span class="sm:hidden">ล็อกอิน</span>
-                    </button>
 
-                    <!-- แถบแสดงบัญชีลูกค้าที่ล็อกอินอยู่ (แสดงเมื่อล็อกอินแล้ว) -->
-                    <div id="nav-user-pill" class="hidden items-center gap-1 bg-slate-900/95 border border-cyan-500/40 rounded-xl pl-2 pr-1 py-1 shrink-0">
-                        <div class="flex items-center gap-1 cursor-pointer" onclick="switchView('customer-orders')" title="ดูออเดอร์ของฉัน">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                            <span id="nav-user-contact" class="text-[11px] sm:text-xs font-semibold text-white max-w-[68px] sm:max-w-[130px] truncate"></span>
-                        </div>
-                        <button onclick="logoutCustomerAccount()" class="px-1.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900/90 text-rose-200 text-[11px] font-semibold transition flex items-center gap-1 shrink-0" title="ออกจากระบบ">
-                            <i data-lucide="log-out" class="w-3 h-3"></i>
-                            <span class="hidden sm:inline">ออก</span>
-                        </button>
-                    </div>
 
                     <!-- ปุ่มกลับหน้าร้านค้า (แสดงเมื่ออยู่หน้าแอดมิน หรือ หน้าออเดอร์ลูกค้า) -->
                     <button id="admin-exit-btn" onclick="switchView('store')" class="hidden px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-fuchsia-600/25 hover:bg-fuchsia-600/40 border border-fuchsia-400/40 text-xs sm:text-sm font-semibold text-fuchsia-200 transition flex items-center gap-1 whitespace-nowrap shrink-0">
@@ -139,20 +122,21 @@
     <!-- VIEW 1: หน้าร้านค้าโค้ดรถ (STOREFRONT)     -->
     <!-- ========================================== -->
     <main id="store-view" class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- แถบแจ้งเตือนสถานะสมาชิก -->
+        <!-- แถบแจ้งเตือนการใช้งาน -->
         <div id="store-member-banner" class="mb-6 rounded-2xl p-4 bg-gradient-to-r from-indigo-900/85 via-blue-900/80 to-purple-900/80 border border-cyan-400/35 shadow-lg shadow-blue-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
-                    <i data-lucide="user-check" class="w-5 h-5"></i>
+                    <i data-lucide="zap" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <div id="store-member-title" class="text-sm font-bold text-white">สั่งซื้อโค้ดรถได้ทันทีโดยไม่ต้องล็อกอิน • แนบสลิปแล้วรับเลขออเดอร์เช็กโค้ดได้ทันที</div>
-                    <div id="store-member-desc" class="text-xs text-blue-100/85">เลือกรถ กรอกชื่อในเกม กดโอนและแนบสลิปได้ทันที หรือเข้าสู่ระบบสมาชิกเพื่อเก็บประวัติแยกเฉพาะบัญชี</div>
+                    <div id="store-member-title" class="text-sm font-bold text-white">สั่งซื้อโค้ดรถได้ทันที • แนบสลิปแล้วรับเลขออเดอร์เช็กโค้ดได้ทันที</div>
+                    <div id="store-member-desc" class="text-xs text-blue-100/85">เลือกรถ กรอกชื่อในเกม กดโอนและแนบสลิปได้ทันที แยกประเภทรถและโค้ดแต่ละคันชัดเจนหลังสั่งซื้อ</div>
                 </div>
             </div>
             <div id="store-member-actions" class="flex items-center gap-2 shrink-0">
-                <button onclick="openCustomerAuthModal('login')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold transition shadow">เข้าสู่ระบบ</button>
-                <button onclick="openCustomerAuthModal('register')" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/30 text-cyan-100 text-xs font-bold transition">สมัครสมาชิก</button>
+                <button onclick="switchView('customer-orders')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow">
+                    <i data-lucide="package-check" class="w-4 h-4"></i> เช็คออเดอร์ & รับโค้ด
+                </button>
             </div>
         </div>
 
@@ -191,7 +175,7 @@
                             <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-sm flex items-center justify-center shadow">1</span>
                             <h2 class="text-lg font-bold text-white">กรอกชื่อในเกม Roblox ของคุณ</h2>
                         </div>
-                        <span id="step1-account-tag" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-gray-300 border border-slate-700">ยังไม่ได้เข้าสู่ระบบ</span>
+                        <span id="step1-account-tag" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">สั่งซื้อได้ทันที</span>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-blue-200/80 mb-1.5">ชื่อตัวละคร (Username) เพื่อรับและบันทึกประวัติโค้ดรถ</label>
@@ -240,11 +224,11 @@
                         </div>
                     </div>
 
-                    <!-- ข้อมูลบัญชีสมาชิก & ผู้รับโค้ด -->
+                    <!-- ข้อมูลผู้รับโค้ด -->
                     <div class="bg-slate-900/80 border border-blue-500/25 rounded-xl px-3.5 py-2.5 text-xs space-y-1.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-blue-200/75">บัญชีสมาชิก:</span>
-                            <span id="summary-account-contact" class="font-semibold text-cyan-300 truncate max-w-[160px]">ยังไม่ล็อกอิน</span>
+                            <span class="text-blue-200/75">รูปแบบการสั่งซื้อ:</span>
+                            <span id="summary-account-contact" class="font-semibold text-emerald-300 truncate max-w-[160px]">สั่งซื้อทันที (แยกประเภทรถ)</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-blue-200/75">ผู้รับโค้ด (Roblox):</span>
@@ -310,14 +294,11 @@
                     <i data-lucide="shield-check" class="w-4 h-4"></i> CUSTOMER ORDER TRACKING & PRIVATE CODE VAULT
                 </div>
                 <h1 class="text-2xl font-extrabold text-white">ตรวจสอบสถานะออเดอร์ & รับโค้ดรถของคุณ</h1>
-                <p id="cust-orders-subtitle" class="text-xs text-blue-100/85 mt-1">แสดงเฉพาะรายการสั่งซื้อและโค้ดรถของบัญชีคุณเท่านั้น</p>
+                <p id="cust-orders-subtitle" class="text-xs text-blue-100/85 mt-1">ตรวจสอบสถานะและรับโค้ดรถของคุณ แยกประเภทรถแต่ละคันชัดเจน</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
                 <button onclick="switchView('store')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-cyan-500/25">
                     <i data-lucide="store" class="w-4 h-4"></i> กลับหน้าร้านค้า
-                </button>
-                <button id="cust-page-logout-btn" onclick="logoutCustomerAccount()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900/90 border border-rose-500/40 text-rose-200 text-xs font-semibold transition flex items-center gap-1.5">
-                    <i data-lucide="log-out" class="w-4 h-4"></i> ออกจากระบบ
                 </button>
             </div>
         </div>
@@ -391,7 +372,7 @@
                     <button type="button" onclick="setCustomerOrderFilter('rejected')" id="cust-filter-rejected" class="px-3.5 py-2 rounded-xl font-bold bg-slate-800 text-gray-200 hover:bg-slate-700 transition">ปฏิเสธ / ยกเลิก</button>
                 </div>
                 <div class="text-xs text-blue-200/80">
-                    บัญชีที่เข้าสู่ระบบ: <span id="cust-active-account-label" class="text-cyan-300 font-bold">-</span>
+                    สถานะระบบ: <span id="cust-active-account-label" class="text-emerald-300 font-bold">แยกประเภทรถอัตโนมัติ</span>
                 </div>
             </div>
 
@@ -613,10 +594,22 @@
                             <label class="block text-gray-200 mb-1">ชื่อรุ่นรถ / แพ็กเกจ <span class="text-rose-400">*</span></label>
                             <input type="text" id="new-car-name" placeholder="เช่น โค้ดรถ Koenigsegg Jesko V12" class="w-full bg-slate-900 border border-blue-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-fuchsia-400">
                         </div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-3 gap-2.5">
                             <div>
                                 <label class="block text-gray-200 mb-1">ราคาขาย (บาท) <span class="text-rose-400">*</span></label>
                                 <input type="number" id="new-car-price" placeholder="เช่น 149" min="1" class="w-full bg-slate-900 border border-blue-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-fuchsia-400">
+                            </div>
+                            <div>
+                                <label class="block text-gray-200 mb-1">ประเภทรถ <span class="text-rose-400">*</span></label>
+                                <input type="text" id="new-car-category" list="car-category-suggestions" placeholder="เช่น Hypercar" value="รถซิ่ง / Street" class="w-full bg-slate-900 border border-blue-500/30 rounded-xl px-3 py-2.5 text-white outline-none focus:border-fuchsia-400">
+                                <datalist id="car-category-suggestions">
+                                    <option value="Hypercar / ซุปเปอร์คาร์">
+                                    <option value="JDM / รถซิ่งดริฟต์">
+                                    <option value="รถตำรวจ / VIP">
+                                    <option value="รถเริ่มต้น / Starter">
+                                    <option value="กระบะ / รถแต่งซิ่ง">
+                                    <option value="มอเตอร์ไซค์ / BigBike">
+                                </datalist>
                             </div>
                             <div>
                                 <label class="block text-gray-200 mb-1">ป้ายกำกับ (Badge)</label>
@@ -745,81 +738,6 @@
         </div>
     </footer>
 
-    <!-- ========================================================== -->
-    <!-- MODAL: เข้าสู่ระบบ / สมัครสมาชิกลูกค้า (CUSTOMER AUTH)       -->
-    <!-- ========================================================== -->
-    <div id="customer-auth-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-roblox-card border border-cyan-400/40 rounded-2xl max-w-md w-full p-6 shadow-2xl relative my-auto">
-            <button onclick="closeCustomerAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-
-            <div class="text-center mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center mx-auto mb-3 text-cyan-300">
-                    <i data-lucide="user-circle-2" class="w-7 h-7"></i>
-                </div>
-                <h3 id="cust-auth-title" class="text-xl font-extrabold text-white">เข้าสู่ระบบลูกค้า</h3>
-                <p id="cust-auth-subtitle" class="text-xs text-blue-100/80 mt-1">
-                    ใช้เบอร์โทรศัพท์หรืออีเมลเดิมพร้อมรหัสผ่าน ระบบจะจดจำและคงข้อมูลทั้งหมดของคุณไว้บน Firebase Cloud
-                </p>
-            </div>
-
-            <!-- สลับแท็บ เข้าสู่ระบบ / สมัครสมาชิก -->
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-900 p-1 rounded-xl border border-blue-500/25 mb-5 text-xs font-bold">
-                <button type="button" id="auth-tab-login" onclick="switchCustomerAuthTab('login')" class="py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white transition">
-                    เข้าสู่ระบบ
-                </button>
-                <button type="button" id="auth-tab-register" onclick="switchCustomerAuthTab('register')" class="py-2 rounded-lg text-gray-300 hover:text-white transition">
-                    สมัครสมาชิกใหม่
-                </button>
-            </div>
-
-            <!-- ฟอร์มเข้าสู่ระบบ -->
-            <form id="customer-login-form" onsubmit="handleCustomerLoginSubmit(event)" class="space-y-3.5 text-xs">
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">เบอร์โทรศัพท์ หรือ อีเมลเดิม <span class="text-rose-400">*</span></label>
-                    <input type="text" id="cust-login-contact" required placeholder="เช่น 0891234567 หรือ user@email.com" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">รหัสผ่าน <span class="text-rose-400">*</span></label>
-                    <input type="password" id="cust-login-password" required placeholder="กรอกรหัสผ่านของคุณ" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <div class="flex items-center justify-between pt-0.5">
-                    <label class="inline-flex items-center gap-2 text-blue-200/85 cursor-pointer select-none">
-                        <input type="checkbox" id="cust-remember-me" checked class="rounded border-blue-500/40 bg-slate-900 text-cyan-500 focus:ring-0">
-                        <span>จดจำเบอร์โทร/อีเมลและข้อมูลการเข้าสู่ระบบของฉัน</span>
-                    </label>
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition">
-                    เข้าสู่ระบบ
-                </button>
-            </form>
-
-            <!-- ฟอร์มสมัครสมาชิกใหม่ -->
-            <form id="customer-register-form" onsubmit="handleCustomerRegisterSubmit(event)" class="hidden space-y-3.5 text-xs">
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">เบอร์โทรศัพท์ หรือ อีเมล <span class="text-rose-400">*</span></label>
-                    <input type="text" id="cust-reg-contact" required placeholder="เช่น 0812345678 หรือ player@gmail.com" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">ชื่อตัวละคร Roblox เริ่มต้น (ไม่บังคับ)</label>
-                    <input type="text" id="cust-reg-roblox" placeholder="เช่น RacingProTH99" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">สร้างรหัสผ่าน (อย่างน้อย 4 ตัวอักษร) <span class="text-rose-400">*</span></label>
-                    <input type="password" id="cust-reg-password" required minlength="4" placeholder="ตั้งรหัสผ่านสำหรับเข้าดูโค้ดของคุณ" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <div>
-                    <label class="block text-gray-200 font-medium mb-1">ยืนยันรหัสผ่านอีกครั้ง <span class="text-rose-400">*</span></label>
-                    <input type="password" id="cust-reg-confirm-password" required minlength="4" placeholder="กรอกรหัสผ่านเดิมซ้ำอีกครั้ง" class="w-full bg-slate-900 border border-blue-500/30 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white outline-none">
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition">
-                    สมัครสมาชิกและเข้าสู่ระบบ
-                </button>
-            </form>
-        </div>
-    </div>
-
     <!-- ========================================== -->
     <!-- DRAWER: ตะกร้าสินค้า (CART DRAWER)         -->
     <!-- ========================================== -->
@@ -873,7 +791,7 @@
                 </div>
                 <h3 class="text-xl font-bold text-white">โอนเงินเข้าบัญชีร้าน & แนบสลิป</h3>
                 <p class="text-xs text-blue-100/80 mt-1">
-                    บัญชีสมาชิก: <span id="modal-customer-account" class="text-emerald-300 font-semibold"></span> • ผู้รับ: <span id="modal-username" class="text-white font-semibold"></span>
+                    ผู้รับโค้ด (Roblox): <span id="modal-username" class="text-white font-semibold"></span> <span id="modal-customer-account" class="hidden"></span>
                 </p>
                 <p class="text-xs text-cyan-300 font-semibold mt-0.5" id="modal-items-summary"></p>
             </div>
@@ -1303,6 +1221,7 @@
             {
                 id: 'car-hyper',
                 name: 'โค้ดรถ Hypercar Limited V12',
+                category: 'Hypercar / ซุปเปอร์คาร์',
                 price: 129,
                 badge: 'ยอดนิยม',
                 image: 'https://placehold.co/600x320/0f172a/38bdf8?text=HYPERCAR+LIMITED+V12',
@@ -1312,6 +1231,7 @@
             {
                 id: 'car-drift',
                 name: 'โค้ดแพ็กเกจ JDM Drift King',
+                category: 'JDM / รถซิ่งดริฟต์',
                 price: 79,
                 badge: 'คุ้มค่า',
                 image: 'https://placehold.co/600x320/1e1b4b/a855f7?text=JDM+DRIFT+KING+EDITION',
@@ -1321,6 +1241,7 @@
             {
                 id: 'car-police',
                 name: 'โค้ดรถตำรวจสายตรวจ SWAT VIP',
+                category: 'รถตำรวจ / VIP',
                 price: 159,
                 badge: 'หายาก',
                 image: 'https://placehold.co/600x320/064e3b/34d399?text=SWAT+VIP+INTERCEPTOR',
@@ -1330,6 +1251,7 @@
             {
                 id: 'car-starter',
                 name: 'โค้ดรถซุปเปอร์คาร์เริ่มต้น + 1M',
+                category: 'รถเริ่มต้น / Starter',
                 price: 49,
                 badge: 'ราคาประหยัด',
                 image: 'https://placehold.co/600x320/31102f/f472b6?text=STARTER+SUPERCAR+%2B+1M',
@@ -1337,6 +1259,18 @@
                 codes: ['START-1M-4401-NEW', 'START-1M-4402-NEW', 'START-1M-4403-NEW', 'START-1M-4404-NEW']
             }
         ];
+
+        function inferCarCategory(carName, fallbackCat = '') {
+            if (fallbackCat && String(fallbackCat).trim()) return String(fallbackCat).trim();
+            const n = String(carName || '').toLowerCase();
+            if (n.includes('hyper') || n.includes('jesko') || n.includes('bugatti') || n.includes('lambo') || n.includes('ferrari')) return 'Hypercar / ซุปเปอร์คาร์';
+            if (n.includes('jdm') || n.includes('drift') || n.includes('gtr') || n.includes('supra') || n.includes('rx7')) return 'JDM / รถซิ่งดริฟต์';
+            if (n.includes('ตำรวจ') || n.includes('swat') || n.includes('police') || n.includes('vip')) return 'รถตำรวจ / VIP';
+            if (n.includes('เริ่มต้น') || n.includes('starter')) return 'รถเริ่มต้น / Starter';
+            if (n.includes('กระบะ') || n.includes('pickup') || n.includes('dmax') || n.includes('revo')) return 'กระบะ / รถแต่งซิ่ง';
+            if (n.includes('มอไซ') || n.includes('มอเตอร์ไซค์') || n.includes('bike') || n.includes('ducati') || n.includes('s1000')) return 'มอเตอร์ไซค์ / BigBike';
+            return 'รถแต่ง / ทั่วไป';
+        }
 
         const DEFAULT_RECEIVING_ACCOUNTS = [
             {
@@ -1443,6 +1377,7 @@
                 const fallbackProd = DEFAULT_PRODUCTS.find(d => d.id === car.id) || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
                 return {
                     ...car,
+                    category: inferCarCategory(car.name, car.category || fallbackProd?.category),
                     codes: Array.isArray(car.codes) ? car.codes : [],
                     image: (car.image && String(car.image).trim()) ? car.image : (fallbackProd?.image || DEFAULT_CAR_IMG)
                 };
@@ -1476,15 +1411,7 @@
             }));
         }
 
-        const initialLoggedInAccount = saved?.currentCustomerAccountId
-            ? (customerAccounts.find(a => a.id === saved.currentCustomerAccountId)
-                || saved?.currentCustomerAccountSnapshot
-                || (rememberedCustomer?.contact ? {
-                    id: saved.currentCustomerAccountId,
-                    contact: rememberedCustomer.contact,
-                    defaultRobloxName: rememberedCustomer.defaultRobloxName || saved?.carBuyerName || ''
-                } : null))
-            : null;
+        const initialLoggedInAccount = null;
 
         let state = {
             currentView: 'store',
@@ -1570,6 +1497,7 @@
                         return {
                             ...car,
                             id: car.id || `car-${idx}`,
+                            category: inferCarCategory(car.name, car.category || fallbackProd?.category),
                             codes: mergedCodes,
                             image: (car.image && String(car.image).trim()) ? car.image : (fallbackProd?.image || DEFAULT_CAR_IMG)
                         };
@@ -2045,64 +1973,39 @@
         }
 
         function updateCustomerAuthUI() {
-            const acc = state.currentCustomerAccount;
-            const navAuthBtn = document.getElementById('nav-auth-btn');
-            const navUserPill = document.getElementById('nav-user-pill');
-            const navUserContact = document.getElementById('nav-user-contact');
             const orderBadge = document.getElementById('order-badge');
-
             const bannerTitle = document.getElementById('store-member-title');
             const bannerDesc = document.getElementById('store-member-desc');
             const bannerActions = document.getElementById('store-member-actions');
             const step1Tag = document.getElementById('step1-account-tag');
             const summaryContact = document.getElementById('summary-account-contact');
 
-            if (acc) {
-                navAuthBtn.classList.add('hidden');
-                navUserPill.classList.remove('hidden');
-                navUserPill.classList.add('flex');
-                navUserContact.textContent = acc.contact;
-
-                const myOrders = getMyCustomerOrders();
+            const myOrders = getMyCustomerOrders();
+            if (orderBadge) {
                 if (myOrders.length > 0) {
                     orderBadge.textContent = myOrders.length;
                     orderBadge.classList.remove('hidden');
                 } else {
                     orderBadge.classList.add('hidden');
                 }
+            }
 
-                bannerTitle.textContent = `เข้าสู่ระบบแล้ว: ${acc.contact}`;
-                bannerDesc.textContent = 'ระบบซิงก์บัญชีของคุณกับ Firebase Cloud แล้ว ออเดอร์และรหัสโค้ดรถทั้งหมดจะถูกเก็บรักษาไว้ตลอดไป';
+            if (bannerTitle) bannerTitle.textContent = 'สั่งซื้อโค้ดรถได้ทันที • แนบสลิปแล้วรับเลขออเดอร์เช็กโค้ดได้ทันที';
+            if (bannerDesc) bannerDesc.textContent = 'เลือกรถ กรอกชื่อในเกม กดโอนและแนบสลิปได้ทันที แยกประเภทรถและโค้ดแต่ละคันชัดเจนหลังสั่งซื้อ';
+            if (bannerActions) {
                 bannerActions.innerHTML = `
                     <button onclick="switchView('customer-orders')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow">
                         <i data-lucide="package-check" class="w-4 h-4"></i> เช็คออเดอร์ & รับโค้ด (${myOrders.length})
                     </button>
                 `;
-
-                step1Tag.textContent = `ผูกกับบัญชี: ${acc.contact}`;
-                step1Tag.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-semibold';
-                summaryContact.textContent = acc.contact;
+            }
+            if (step1Tag) {
+                step1Tag.textContent = 'สั่งซื้อได้ทันที';
+                step1Tag.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 font-semibold';
+            }
+            if (summaryContact) {
+                summaryContact.textContent = 'สั่งซื้อทันที (แยกประเภทรถ)';
                 summaryContact.className = 'font-semibold text-emerald-300 truncate max-w-[160px]';
-            } else {
-                navAuthBtn.classList.remove('hidden');
-                navUserPill.classList.add('hidden');
-                navUserPill.classList.remove('flex');
-                orderBadge.classList.add('hidden');
-
-                const remembered = loadRememberedCustomer();
-                bannerTitle.textContent = remembered?.contact
-                    ? `ยินดีต้อนรับกลับ (${remembered.contact}) • กรุณาเข้าสู่ระบบเพื่อดูข้อมูลเดิมของคุณ`
-                    : 'เข้าสู่ระบบสมาชิกเพื่อแยกประวัติและโค้ดรถของคุณโดยเฉพาะ';
-                bannerDesc.textContent = 'เพียงกรอกเบอร์โทรศัพท์หรืออีเมลเดิมพร้อมรหัสผ่าน ระบบจะดึงประวัติการสั่งซื้อและโค้ดรถเดิมของคุณจาก Firebase Cloud';
-                bannerActions.innerHTML = `
-                    <button onclick="openCustomerAuthModal('login')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold transition shadow">เข้าสู่ระบบ</button>
-                    <button onclick="openCustomerAuthModal('register')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-cyan-100 text-xs font-bold transition">สมัครสมาชิก</button>
-                `;
-
-                step1Tag.textContent = 'ยังไม่ได้เข้าสู่ระบบ';
-                step1Tag.className = 'text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-gray-300 border border-slate-700';
-                summaryContact.textContent = 'ยังไม่ล็อกอิน';
-                summaryContact.className = 'font-semibold text-amber-300 truncate max-w-[160px]';
             }
             lucide.createIcons();
         }
@@ -2328,6 +2231,11 @@
                             </span>
                         </div>
                         <div class="p-4 pb-2">
+                            <div class="mb-1">
+                                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-cyan-300 border border-cyan-400/30">
+                                    <i data-lucide="tag" class="w-2.5 h-2.5"></i> ${inferCarCategory(car.name, car.category)}
+                                </span>
+                            </div>
                             <h3 class="font-bold text-white text-sm sm:text-base line-clamp-1">${car.name}</h3>
                             <p class="text-xs text-blue-100/75 mt-1 line-clamp-2">${car.desc || 'แนบสลิปเพื่อให้แอดมินตรวจสอบและส่งโค้ดรถ'}</p>
                         </div>
@@ -2498,6 +2406,7 @@
                 container.innerHTML = detailedItems.map(({ car, qty, lineTotal }) => `
                     <div class="bg-slate-900/90 border border-blue-500/25 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
                         <div class="min-w-0">
+                            <div class="text-[10px] font-bold text-cyan-300 mb-0.5">[${inferCarCategory(car.name, car.category)}]</div>
                             <div class="font-bold text-white truncate">${car.name}</div>
                             <div class="text-[11px] text-blue-200/75">฿${car.price} x ${qty} = <span class="text-cyan-300 font-bold">฿${lineTotal}</span> <span class="text-gray-400">(สต็อก ${Array.isArray(car.codes) ? car.codes.length : 0})</span></div>
                         </div>
@@ -2516,6 +2425,7 @@
                     <div class="bg-slate-900 border border-blue-500/25 rounded-xl p-3.5 flex items-center gap-3">
                         <img src="${car.image || DEFAULT_CAR_IMG}" onerror="this.src='${DEFAULT_CAR_IMG}'" class="w-16 h-12 rounded-lg object-cover border border-blue-500/30 shrink-0">
                         <div class="flex-grow min-w-0">
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 mb-0.5">${inferCarCategory(car.name, car.category)}</span>
                             <div class="font-bold text-white text-xs sm:text-sm truncate">${car.name}</div>
                             <div class="text-xs text-cyan-300 font-semibold mt-0.5">฿${lineTotal.toLocaleString()} <span class="text-[11px] text-blue-200/70 font-normal">(฿${car.price}/คัน • สต็อก ${Array.isArray(car.codes) ? car.codes.length : 0})</span></div>
                         </div>
@@ -3026,8 +2936,14 @@
                     customerAccountId: activeCustId,
                     customerContact: activeCustContact,
                     customer: state.carBuyerName,
-                    itemsSummary,
-                    orderItems: detailedItems.map(d => ({ carId: d.car.id, name: d.car.name, qty: d.qty })),
+                    itemsSummary: detailedItems.map(d => `[${inferCarCategory(d.car.name, d.car.category)}] ${d.car.name} x${d.qty}`).join(', '),
+                    orderItems: detailedItems.map(d => ({
+                        carId: d.car.id,
+                        name: d.car.name,
+                        category: inferCarCategory(d.car.name, d.car.category),
+                        image: d.car.image || '',
+                        qty: d.qty
+                    })),
                     receivingAccountLabel,
                     price: parseFloat(currentCheckoutAmount) || netTotal,
                     status: 'รอแอดมินตรวจสลิป',
@@ -3104,21 +3020,47 @@
             copyText(order.deliveredCodes.join('\n'));
         }
 
+        function buildOrderItemsWithCodes(order) {
+            const itemsList = getOrderItemsList(order);
+            const codesArr = Array.isArray(order.deliveredCodes) ? order.deliveredCodes : [];
+            const explicitAssignments = Array.isArray(order.deliveredAssignments) ? order.deliveredAssignments : null;
+
+            let codeCursor = 0;
+            return itemsList.map((item, idx) => {
+                const prod = findMatchingCarProduct(item.name, item.carId);
+                const category = inferCarCategory(item.name, item.category || prod?.category);
+                const image = item.image || prod?.image || DEFAULT_CAR_IMG;
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+
+                let assignedCodes = [];
+                if (explicitAssignments && explicitAssignments[idx] && Array.isArray(explicitAssignments[idx].codes)) {
+                    assignedCodes = explicitAssignments[idx].codes;
+                } else if (codesArr.length > 0) {
+                    assignedCodes = codesArr.slice(codeCursor, codeCursor + qty);
+                    codeCursor += qty;
+                }
+
+                return {
+                    carId: item.carId || prod?.id || '',
+                    name: item.name,
+                    category,
+                    image,
+                    qty,
+                    codes: assignedCodes
+                };
+            });
+        }
+
         function renderCustomerOrdersPage() {
             const loggedInArea = document.getElementById('cust-orders-logged-in-area');
-            const logoutBtn = document.getElementById('cust-page-logout-btn');
             const subtitle = document.getElementById('cust-orders-subtitle');
 
-            loggedInArea.classList.remove('hidden');
-            if (state.currentCustomerAccount) {
-                logoutBtn.classList.remove('hidden');
-                subtitle.textContent = `ตรวจสอบสถานะและรับโค้ดรถของบัญชี ${state.currentCustomerAccount.contact} หรือค้นหาด้วยเลขออเดอร์`;
-                document.getElementById('cust-active-account-label').textContent = state.currentCustomerAccount.contact;
-            } else {
-                logoutBtn.classList.add('hidden');
-                subtitle.textContent = 'ดูเลขออเดอร์ล่าสุด กดคัดลอกเลขรายการ หรือกรอกเลขออเดอร์เพื่อเช็กสถานะและรับโค้ดได้ทันทีโดยไม่ต้องล็อกอิน';
-                document.getElementById('cust-active-account-label').textContent = 'โหมดสั่งซื้อด่วน (ไม่ต้องล็อกอิน)';
+            if (loggedInArea) loggedInArea.classList.remove('hidden');
+            if (subtitle) {
+                subtitle.textContent = 'ตรวจสอบสถานะและรับโค้ดรถของคุณ แยกประเภทรถและโค้ดแต่ละคันชัดเจนไม่ปนกัน';
             }
+            const activeLabel = document.getElementById('cust-active-account-label');
+            if (activeLabel) activeLabel.textContent = 'แยกประเภทรถอัตโนมัติ';
 
             const latestId = getLatestOrderId();
             const latestOrder = latestId ? state.orders.find(o => o.id === latestId) : state.orders[0];
@@ -3215,42 +3157,72 @@
                         </div>
                     `;
 
-                const codesBoxHtml = isDone && codesArr.length > 0
-                    ? `
-                        <div class="bg-emerald-950/30 border border-emerald-400/40 rounded-xl p-4 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                                    <i data-lucide="key-round" class="w-4 h-4"></i> รหัสโค้ดรถของคุณ (${codesArr.length} โค้ด)
-                                </span>
-                                ${codesArr.length > 1 ? `
-                                    <button onclick="copyAllOrderCodes('${order.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 text-[11px] font-bold flex items-center gap-1 transition">
-                                        <i data-lucide="copy-check" class="w-3.5 h-3.5"></i> คัดลอกทั้งหมด
-                                    </button>
-                                ` : ''}
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                ${codesArr.map(code => `
-                                    <div class="flex items-center justify-between bg-slate-950 px-3 py-2.5 rounded-xl border border-blue-500/25">
-                                        <code class="text-emerald-300 font-mono font-extrabold text-xs sm:text-sm select-all">${code}</code>
-                                        <button onclick="copyText('${code}')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[11px] font-bold flex items-center gap-1 transition shrink-0">
-                                            <i data-lucide="copy" class="w-3 h-3"></i> คัดลอก
-                                        </button>
+                const categorizedItems = buildOrderItemsWithCodes(order);
+                const categorizedCarsHtml = `
+                    <div class="bg-slate-900/85 border border-cyan-500/25 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-bold text-cyan-300 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-4 h-4"></i> รายการรถแยกตามประเภท (${categorizedItems.length} รุ่น)
+                            </span>
+                            ${isDone && codesArr.length > 1 ? `
+                                <button onclick="copyAllOrderCodes('${order.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 text-[11px] font-bold flex items-center gap-1 transition">
+                                    <i data-lucide="copy-check" class="w-3.5 h-3.5"></i> คัดลอกโค้ดทั้งหมด (${codesArr.length})
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div class="space-y-2.5">
+                            ${categorizedItems.map((item, idx) => `
+                                <div class="bg-slate-950/95 border ${isDone ? 'border-emerald-500/35' : 'border-blue-500/25'} rounded-xl p-3 space-y-2">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <img src="${item.image}" onerror="this.src='${DEFAULT_CAR_IMG}'" class="w-12 h-8 rounded-lg object-cover border border-blue-500/30 shrink-0">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-cyan-500/25 to-indigo-500/25 text-cyan-200 border border-cyan-400/40">
+                                                        ประเภท: ${item.category}
+                                                    </span>
+                                                    <span class="text-[11px] font-bold text-gray-300">จำนวน ${item.qty} คัน</span>
+                                                </div>
+                                                <div class="font-bold text-white text-xs sm:text-sm truncate mt-0.5">${item.name}</div>
+                                            </div>
+                                        </div>
+                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isDone ? 'bg-emerald-500/20 text-emerald-300' : (isRejected ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-200')}">
+                                            ${isDone ? `ได้โค้ด ${item.codes.length} โค้ด` : (isRejected ? 'ยกเลิก' : 'รอจัดส่งโค้ด')}
+                                        </span>
                                     </div>
-                                `).join('')}
+                                    ${isDone && item.codes.length > 0 ? `
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-emerald-500/20">
+                                            ${item.codes.map((code, cIdx) => `
+                                                <div class="flex items-center justify-between bg-emerald-950/25 px-3 py-2 rounded-lg border border-emerald-400/35 gap-2">
+                                                    <div class="min-w-0">
+                                                        <span class="block text-[10px] text-emerald-300/80 font-semibold">${item.category} • คันที่ ${cIdx + 1}</span>
+                                                        <code class="text-emerald-300 font-mono font-extrabold text-xs sm:text-sm select-all break-all">${code}</code>
+                                                    </div>
+                                                    <button onclick="copyText('${code}')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[11px] font-bold flex items-center gap-1 transition shrink-0">
+                                                        <i data-lucide="copy" class="w-3 h-3"></i> คัดลอก
+                                                    </button>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ${order.adminNote ? `<div class="text-[11px] text-emerald-200/85 pt-1">หมายเหตุจากแอดมิน: ${order.adminNote}</div>` : ''}
+                    </div>
+                `;
+
+                const codesBoxHtml = !isDone && !isRejected
+                    ? `
+                        ${categorizedCarsHtml}
+                        <div class="bg-amber-950/30 border border-amber-400/35 rounded-xl p-3.5 flex items-center justify-between gap-2 text-xs text-amber-200">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="clock" class="w-4 h-4 text-amber-300 shrink-0"></i>
+                                <span>กำลังรอแอดมินตรวจสอบสลิป เมื่ออนุมัติแล้วรหัสโค้ดของรถแต่ละประเภทจะแสดงแยกใต้รายการรถด้านบนทันที</span>
                             </div>
-                            ${order.adminNote ? `<div class="text-[11px] text-emerald-200/85 pt-1">หมายเหตุจากแอดมิน: ${order.adminNote}</div>` : ''}
                         </div>
                     `
-                    : (!isRejected
-                        ? `
-                            <div class="bg-amber-950/30 border border-amber-400/35 rounded-xl p-3.5 flex items-center justify-between gap-2 text-xs text-amber-200">
-                                <div class="flex items-center gap-2">
-                                    <i data-lucide="clock" class="w-4 h-4 text-amber-300 shrink-0"></i>
-                                    <span>กำลังรอแอดมินตรวจสอบสลิป เมื่ออนุมัติแล้วรหัสโค้ดรถจะปรากฏในกล่องนี้ทันทีอัตโนมัติ</span>
-                                </div>
-                            </div>
-                        `
-                        : '');
+                    : categorizedCarsHtml;
 
                 const card = document.createElement('div');
                 card.className = 'bg-roblox-card/95 border border-blue-500/25 rounded-2xl p-5 shadow-lg space-y-4';
@@ -3445,11 +3417,14 @@
                                 <span class="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-bold shrink-0">สต็อก: ${codesList.length}</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mt-2">
-                                <div class="sm:col-span-4 flex items-center gap-1 bg-slate-950 border border-blue-500/30 rounded-lg px-2 py-1">
+                                <div class="sm:col-span-3 flex items-center gap-1 bg-slate-950 border border-blue-500/30 rounded-lg px-2 py-1">
                                     <span class="text-xs text-gray-400">฿</span>
                                     <input type="number" id="edit-price-${c.id}" value="${c.price}" class="bg-transparent text-xs font-bold text-cyan-300 w-full outline-none">
                                 </div>
-                                <div class="sm:col-span-8 flex items-center gap-1.5">
+                                <div class="sm:col-span-4 flex items-center bg-slate-950 border border-blue-500/30 rounded-lg px-2 py-1">
+                                    <input type="text" id="edit-cat-${c.id}" list="car-category-suggestions" value="${inferCarCategory(c.name, c.category)}" placeholder="ประเภทรถ" class="bg-transparent text-[11px] font-semibold text-fuchsia-300 w-full outline-none">
+                                </div>
+                                <div class="sm:col-span-5 flex items-center gap-1.5">
                                     <input type="url" id="edit-img-${c.id}" value="${carImgSrc}" placeholder="ลิงก์รูปภาพรถ https://..." class="bg-slate-950 border border-blue-500/30 rounded-lg px-2.5 py-1 text-[11px] text-gray-200 w-full outline-none focus:border-cyan-400">
                                     <label class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-blue-500/30 text-[11px] text-cyan-200 cursor-pointer shrink-0 transition" title="อัปโหลดรูปภาพรถจากเครื่อง">
                                         <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
@@ -3894,6 +3869,7 @@
         function adminCreateNewCar() {
             const name = document.getElementById('new-car-name').value.trim();
             const price = parseFloat(document.getElementById('new-car-price').value);
+            const category = inferCarCategory(name, document.getElementById('new-car-category')?.value);
             const badge = document.getElementById('new-car-badge').value.trim() || 'พร้อมส่ง';
             const image = document.getElementById('new-car-image').value.trim() || DEFAULT_CAR_IMG;
             const desc = document.getElementById('new-car-desc').value.trim() || 'แนบสลิปเพื่อให้แอดมินตรวจสอบและส่งโค้ดรถ';
@@ -3911,6 +3887,7 @@
             const newCar = {
                 id: 'car-' + Date.now(),
                 name,
+                category,
                 price,
                 badge,
                 image,
@@ -3940,6 +3917,7 @@
             if (!car) return;
 
             const newName = document.getElementById(`edit-name-${carId}`).value.trim();
+            const newCat = inferCarCategory(newName, document.getElementById(`edit-cat-${carId}`)?.value);
             const newPrice = parseFloat(document.getElementById(`edit-price-${carId}`).value);
             const newImg = document.getElementById(`edit-img-${carId}`).value.trim();
 
@@ -3949,6 +3927,7 @@
             }
 
             car.name = newName;
+            car.category = newCat;
             car.price = newPrice;
             car.image = newImg || DEFAULT_CAR_IMG;
 
@@ -4251,6 +4230,20 @@
             const adminNote = document.getElementById('inspect-admin-note').value.trim();
             consumeMatchingStockCodes(order, chosenCodes);
 
+            let cursor = 0;
+            order.deliveredAssignments = itemsList.map(it => {
+                const prod = findMatchingCarProduct(it.name, it.carId);
+                const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+                const slice = chosenCodes.slice(cursor, cursor + qty);
+                cursor += qty;
+                return {
+                    carId: it.carId || prod?.id || '',
+                    name: it.name,
+                    category: inferCarCategory(it.name, it.category || prod?.category),
+                    qty,
+                    codes: slice
+                };
+            });
             order.deliveredCodes = chosenCodes;
             order.status = 'จัดส่งสำเร็จ';
             order.adminNote = adminNote;
@@ -4296,6 +4289,21 @@
 
             consumeMatchingStockCodes(order, preview.codes);
 
+            const qItemsList = getOrderItemsList(order);
+            let qCursor = 0;
+            order.deliveredAssignments = qItemsList.map(it => {
+                const prod = findMatchingCarProduct(it.name, it.carId);
+                const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+                const slice = preview.codes.slice(qCursor, qCursor + qty);
+                qCursor += qty;
+                return {
+                    carId: it.carId || prod?.id || '',
+                    name: it.name,
+                    category: inferCarCategory(it.name, it.category || prod?.category),
+                    qty,
+                    codes: slice
+                };
+            });
             order.deliveredCodes = preview.codes;
             order.status = 'จัดส่งสำเร็จ';
             order.approvedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
