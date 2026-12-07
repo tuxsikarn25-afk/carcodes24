@@ -146,8 +146,8 @@
                     <i data-lucide="user-check" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <div id="store-member-title" class="text-sm font-bold text-white">เข้าสู่ระบบสมาชิกเพื่อแยกประวัติและโค้ดรถของคุณโดยเฉพาะ</div>
-                    <div id="store-member-desc" class="text-xs text-blue-100/85">ใช้อีเมลหรือเบอร์โทรศัพท์ในการสมัครและเข้าสู่ระบบ ข้อมูลทั้งหมดซิงก์ผ่าน Firebase Cloud แบบเรียลไทม์</div>
+                    <div id="store-member-title" class="text-sm font-bold text-white">สั่งซื้อโค้ดรถได้ทันทีโดยไม่ต้องล็อกอิน • แนบสลิปแล้วรับเลขออเดอร์เช็กโค้ดได้ทันที</div>
+                    <div id="store-member-desc" class="text-xs text-blue-100/85">เลือกรถ กรอกชื่อในเกม กดโอนและแนบสลิปได้ทันที หรือเข้าสู่ระบบสมาชิกเพื่อเก็บประวัติแยกเฉพาะบัญชี</div>
                 </div>
             </div>
             <div id="store-member-actions" class="flex items-center gap-2 shrink-0">
@@ -213,7 +213,7 @@
                     </div>
 
                     <!-- Grid แสดงรายการโค้ดรถพร้อมภาพ -->
-                    <div id="car-codes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div id="car-codes-grid" class="grid grid-cols-2 gap-3 sm:gap-4">
                         <!-- Render via JS -->
                     </div>
                 </div>
@@ -322,22 +322,45 @@
             </div>
         </div>
 
-        <!-- กรณีลูกค้ายังไม่ได้เข้าสู่ระบบ -->
-        <div id="cust-orders-guest-box" class="hidden bg-roblox-card/95 border border-cyan-500/30 rounded-2xl p-8 text-center max-w-lg mx-auto space-y-4">
-            <div class="w-14 h-14 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center mx-auto text-cyan-300">
-                <i data-lucide="lock" class="w-7 h-7"></i>
+        <!-- กล่องเลขออเดอร์ล่าสุด + ปุ่มคัดลอกเลขรายการ + ค้นหาเช็กสถานะ/รับโค้ด -->
+        <div class="bg-roblox-card/95 border border-cyan-400/40 rounded-2xl p-5 space-y-4 shadow-lg">
+            <div id="latest-order-highlight-box" class="hidden bg-gradient-to-r from-emerald-950/65 via-cyan-950/60 to-blue-950/65 border border-emerald-400/45 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> เลขออเดอร์ล่าสุดของคุณ (บันทึกรอรับโค้ดอัตโนมัติ)
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="latest-order-code-display" class="font-mono text-lg sm:text-xl font-extrabold text-white bg-slate-950/90 px-3 py-1 rounded-lg border border-cyan-400/40 select-all">-</span>
+                        <button type="button" onclick="copyLatestOrderId()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอกเลขรายการ
+                        </button>
+                    </div>
+                    <div id="latest-order-sub-info" class="text-xs text-blue-100/85"></div>
+                </div>
+                <div class="text-xs text-emerald-200 bg-slate-950/70 border border-emerald-500/30 rounded-xl px-3.5 py-2.5">
+                    เก็บเลขออเดอร์นี้ไว้ใช้กรอกค้นหาเช็กสถานะและรับโค้ดรถได้เลยครับ
+                </div>
             </div>
-            <h2 class="text-lg font-bold text-white">กรุณาเข้าสู่ระบบเพื่อดูออเดอร์และรับโค้ดของคุณ</h2>
-            <p class="text-xs text-blue-100/80 leading-relaxed">
-                ระบบจะแยกออเดอร์และรหัสโค้ดรถตามบัญชีอีเมลหรือเบอร์โทรศัพท์ของคุณ บนฐานข้อมูล Firebase Cloud เพื่อป้องกันไม่ให้โค้ดไปปะปนกับลูกค้ารายอื่น
-            </p>
-            <div class="flex items-center justify-center gap-3 pt-2">
-                <button onclick="openCustomerAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold transition">เข้าสู่ระบบ</button>
-                <button onclick="openCustomerAuthModal('register')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-cyan-100 text-xs font-bold transition">สมัครสมาชิกใหม่</button>
+
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                <div class="flex-grow space-y-1.5">
+                    <label for="customer-order-lookup-input" class="block text-xs font-bold text-cyan-200 flex items-center gap-1.5">
+                        <i data-lucide="search-code" class="w-4 h-4 text-cyan-400"></i> ค้นหา / วางเลขออเดอร์เพื่อเช็กสถานะและรับโค้ดของคุณ (แยกส่วน)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="customer-order-lookup-input" oninput="renderCustomerOrdersPage()" placeholder="วางหรือกรอกเลขออเดอร์ เช่น ORD-261208-8K4M หรือชื่อในเกม..." class="flex-grow bg-slate-950 border border-blue-500/35 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white font-mono outline-none">
+                        <button type="button" onclick="pasteAndLookupOrder()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/35 text-cyan-200 text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
+                            <i data-lucide="clipboard-paste" class="w-4 h-4"></i> วางเลขออเดอร์
+                        </button>
+                        <button type="button" onclick="clearCustomerOrderLookup()" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-gray-300 text-xs font-semibold transition shrink-0">
+                            ล้างช่องค้นหา
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- เนื้อหาหลักสำหรับลูกค้าที่ล็อกอินแล้ว -->
+        <!-- เนื้อหาหลักหน้าออเดอร์และรับโค้ด (เข้าถึงได้ทันทีไม่ต้องล็อกอิน) -->
         <div id="cust-orders-logged-in-area" class="space-y-6">
             <!-- สรุปสถิติส่วนตัวของลูกค้า -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -877,7 +900,7 @@
                         </div>
                         <div id="modal-account-holder" class="text-xs text-gray-200">ชื่อบัญชี: ร้าน CARCODES24H</div>
                         <div id="modal-account-note" class="text-[11px] text-amber-300"></div>
-                        <div class="pt-1.5 text-xs text-blue-200/85">ยอดที่ต้องโอน (สิบถ้วน): <span id="modal-amount" class="text-emerald-300 font-extrabold text-xl">฿0</span></div>
+                        <div class="pt-1.5 text-xs text-blue-200/85">ยอดที่ต้องโอน: <span id="modal-amount" class="text-emerald-300 font-extrabold text-xl">฿0</span></div>
                     </div>
                     <div class="sm:col-span-5 flex flex-col items-center justify-center bg-white p-3 rounded-2xl shadow-lg border-2 border-cyan-300">
                         <img id="modal-qr-img" crossorigin="anonymous" onclick="openQrZoomModal()" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=CARCODES24H" alt="Transfer QR" title="คลิกเพื่อขยาย QR Code" class="w-40 h-40 sm:w-44 sm:h-44 object-contain cursor-pointer">
@@ -1536,13 +1559,18 @@
 
             try {
                 if (Array.isArray(cloudData.carProducts) && cloudData.carProducts.length > 0) {
+                    const localStockMap = new Map(carProducts.map(c => [c.id, Array.isArray(c.codes) ? [...c.codes] : []]));
                     carProducts = cloudData.carProducts.map((car, idx) => {
                         if (!car || typeof car !== 'object') return null;
                         const fallbackProd = DEFAULT_PRODUCTS.find(d => d.id === car.id) || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
+                        const cloudCodes = Array.isArray(car.codes) ? car.codes.filter(Boolean) : [];
+                        const localCodes = localStockMap.get(car.id) || [];
+                        // รักษาโค้ดสต็อกเดิมไว้ ไม่ให้หายหากฝั่งใดฝั่งหนึ่งมีของอยู่
+                        const mergedCodes = cloudCodes.length > 0 ? cloudCodes : localCodes;
                         return {
                             ...car,
                             id: car.id || `car-${idx}`,
-                            codes: Array.isArray(car.codes) ? car.codes.filter(Boolean) : [],
+                            codes: mergedCodes,
                             image: (car.image && String(car.image).trim()) ? car.image : (fallbackProd?.image || DEFAULT_CAR_IMG)
                         };
                     }).filter(Boolean);
@@ -1923,12 +1951,97 @@
             showToast('ออกจากระบบแล้ว (ข้อมูลและประวัติออเดอร์ยังเก็บบน Firebase Cloud)', 'info');
         }
 
+        function generateUniqueOrderId() {
+            const existingIds = new Set(state.orders.map(o => String(o && o.id ? o.id : '').toUpperCase()));
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            const sec = String(now.getSeconds()).padStart(2, '0');
+
+            for (let attempt = 0; attempt < 50; attempt++) {
+                let randPart = '';
+                for (let i = 0; i < 4; i++) {
+                    randPart += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                const msPart = String(now.getMilliseconds()).padStart(3, '0').slice(-2);
+                const candidate = `ORD-${yy}${mm}${dd}-${hh}${min}${sec}${msPart}-${randPart}`;
+                if (!existingIds.has(candidate.toUpperCase())) {
+                    return candidate;
+                }
+            }
+            return `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+        }
+
+        function setLatestOrderCookieOrStorage(orderId) {
+            try {
+                localStorage.setItem('CARCODES24H_LATEST_ORDER_ID', orderId);
+                document.cookie = `carcodes24h_latest_order=${encodeURIComponent(orderId)}; max-age=${60 * 60 * 24 * 30}; path=/; SameSite=Lax`;
+            } catch (e) {}
+        }
+
+        function getLatestOrderId() {
+            try {
+                const fromLs = localStorage.getItem('CARCODES24H_LATEST_ORDER_ID');
+                if (fromLs) return fromLs;
+                const match = document.cookie.match(/(?:^|; )carcodes24h_latest_order=([^;]*)/);
+                if (match && match[1]) return decodeURIComponent(match[1]);
+            } catch (e) {}
+            return state.orders[0]?.id || '';
+        }
+
+        function copyLatestOrderId() {
+            const latestId = getLatestOrderId();
+            if (!latestId) {
+                showToast('ยังไม่มีเลขออเดอร์ล่าสุดให้คัดลอก', 'info');
+                return;
+            }
+            copyText(latestId);
+        }
+
+        async function pasteAndLookupOrder() {
+            const inputEl = document.getElementById('customer-order-lookup-input');
+            if (!inputEl) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const clipText = await navigator.clipboard.readText();
+                    if (clipText && clipText.trim()) {
+                        inputEl.value = clipText.trim();
+                        renderCustomerOrdersPage();
+                        showToast(`วางเลขออเดอร์ "${clipText.trim()}" แล้ว`, 'success');
+                        return;
+                    }
+                }
+            } catch (e) {}
+            inputEl.focus();
+            showToast('กรุณากดวาง (Paste) เลขออเดอร์ลงในช่องค้นหาได้เลยครับ', 'info');
+        }
+
+        function clearCustomerOrderLookup() {
+            const inputEl = document.getElementById('customer-order-lookup-input');
+            if (inputEl) {
+                inputEl.value = '';
+                renderCustomerOrdersPage();
+            }
+        }
+
         function getMyCustomerOrders() {
-            if (!state.currentCustomerAccount) return [];
-            return state.orders.filter(o =>
-                o.customerAccountId === state.currentCustomerAccount.id ||
-                (o.customerContact && normalizeContact(o.customerContact) === state.currentCustomerAccount.contact)
-            );
+            const latestId = getLatestOrderId();
+            return state.orders.filter(o => {
+                if (state.currentCustomerAccount) {
+                    const matchAcc = o.customerAccountId === state.currentCustomerAccount.id ||
+                        (o.customerContact && normalizeContact(o.customerContact) === state.currentCustomerAccount.contact);
+                    if (matchAcc) return true;
+                }
+                if (latestId && o.id === latestId) return true;
+                if (!state.currentCustomerAccount) {
+                    return o.customerAccountId === 'guest-order' || !o.customerAccountId;
+                }
+                return false;
+            });
         }
 
         function updateCustomerAuthUI() {
@@ -2418,7 +2531,7 @@
                 `).join('');
             }
 
-            const roundedDisplayTotal = netTotal > 0 ? Math.max(10, Math.round(netTotal / 10) * 10) : 0;
+            const roundedDisplayTotal = netTotal > 0 ? netTotal : 0;
             document.getElementById('summary-subtotal').textContent = `฿${subtotal}`;
             document.getElementById('summary-price').textContent = `฿${roundedDisplayTotal}`;
             document.getElementById('drawer-subtotal').textContent = `฿${subtotal}`;
@@ -2465,12 +2578,7 @@
         }
 
         function openPaymentModal() {
-            if (!state.currentCustomerAccount) {
-                pendingCheckoutAfterLogin = true;
-                showToast('กรุณาเข้าสู่ระบบหรือสมัครสมาชิกก่อนชำระเงิน เพื่อแยกโค้ดรถของคุณโดยเฉพาะ', 'info');
-                openCustomerAuthModal('login');
-                return;
-            }
+            // อนุญาตให้สั่งซื้อและแนบสลิปได้ทันทีโดยไม่ต้องบังคับล็อกอินหรือสมัครสมาชิก
 
             if (!state.carBuyerName) {
                 showToast('กรุณากรอกชื่อตัวละคร Roblox ของคุณก่อนสั่งซื้อ', 'error');
@@ -2490,10 +2598,10 @@
                 return;
             }
 
-            const roundedTenTotal = netTotal > 0 ? Math.max(10, Math.round(netTotal / 10) * 10) : 0;
+            const roundedTenTotal = netTotal > 0 ? netTotal : 0;
             currentCheckoutAmount = String(roundedTenTotal);
 
-            document.getElementById('modal-customer-account').textContent = state.currentCustomerAccount.contact;
+            document.getElementById('modal-customer-account').textContent = state.currentCustomerAccount ? state.currentCustomerAccount.contact : 'สั่งซื้อด่วน (ไม่ต้องล็อกอิน)';
             document.getElementById('modal-username').textContent = state.carBuyerName;
             document.getElementById('modal-items-summary').textContent = detailedItems.map(d => `${d.car.name} x${d.qty}`).join(', ');
             document.getElementById('modal-amount').textContent = `฿${currentCheckoutAmount}`;
@@ -2837,11 +2945,7 @@
         }
 
         async function verifyAndSubmitSlipPayment() {
-            if (!state.currentCustomerAccount) {
-                closePaymentModal();
-                openCustomerAuthModal('login');
-                return;
-            }
+            // สั่งซื้อแบบไม่ต้องล็อกอินได้ทันที (หากมีบัญชีลูกค้าอยู่แล้วจะผูกบัญชีให้อัตโนมัติ)
 
             const btn = document.getElementById('confirm-paid-btn');
             if (btn && btn.disabled) return;
@@ -2892,28 +2996,35 @@
                     ? `${selectedAcc.bankName} • ${selectedAcc.accountNumber}`
                     : 'บัญชีร้านค้า';
 
-                const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
+                const orderId = generateUniqueOrderId();
                 const itemsSummary = detailedItems.map(d => `${d.car.name} x${d.qty}`).join(', ');
 
-                // รับประกันว่าบัญชีลูกค้าปัจจุบันอยู่ในรายการ customerAccounts เสมอและจำชื่อ Roblox ล่าสุดไว้
-                state.currentCustomerAccount.defaultRobloxName = state.carBuyerName;
-                const accIdx = customerAccounts.findIndex(a => a.id === state.currentCustomerAccount.id || a.contact === state.currentCustomerAccount.contact);
-                if (accIdx !== -1) {
-                    customerAccounts[accIdx] = {
-                        ...customerAccounts[accIdx],
-                        ...state.currentCustomerAccount,
-                        defaultRobloxName: state.carBuyerName
-                    };
-                    state.currentCustomerAccount = customerAccounts[accIdx];
+                let activeCustId = 'guest-order';
+                let activeCustContact = `ผู้ซื้อทั่วไป (${state.carBuyerName})`;
+                if (state.currentCustomerAccount) {
+                    state.currentCustomerAccount.defaultRobloxName = state.carBuyerName;
+                    const accIdx = customerAccounts.findIndex(a => a.id === state.currentCustomerAccount.id || a.contact === state.currentCustomerAccount.contact);
+                    if (accIdx !== -1) {
+                        customerAccounts[accIdx] = {
+                            ...customerAccounts[accIdx],
+                            ...state.currentCustomerAccount,
+                            defaultRobloxName: state.carBuyerName
+                        };
+                        state.currentCustomerAccount = customerAccounts[accIdx];
+                    } else {
+                        customerAccounts.push(state.currentCustomerAccount);
+                    }
+                    saveRememberedCustomer(state.currentCustomerAccount.contact, state.carBuyerName);
+                    activeCustId = state.currentCustomerAccount.id;
+                    activeCustContact = state.currentCustomerAccount.contact;
                 } else {
-                    customerAccounts.push(state.currentCustomerAccount);
+                    saveRememberedCustomer('', state.carBuyerName);
                 }
-                saveRememberedCustomer(state.currentCustomerAccount.contact, state.carBuyerName);
 
                 state.orders.unshift({
                     id: orderId,
-                    customerAccountId: state.currentCustomerAccount.id,
-                    customerContact: state.currentCustomerAccount.contact,
+                    customerAccountId: activeCustId,
+                    customerContact: activeCustContact,
                     customer: state.carBuyerName,
                     itemsSummary,
                     orderItems: detailedItems.map(d => ({ carId: d.car.id, name: d.car.name, qty: d.qty })),
@@ -2930,6 +3041,7 @@
                     time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
                 });
 
+                setLatestOrderCookieOrStorage(orderId);
                 state.cart = [];
                 state.discount = 0;
                 uploadedSlipVerified = false;
@@ -2993,27 +3105,40 @@
         }
 
         function renderCustomerOrdersPage() {
-            const guestBox = document.getElementById('cust-orders-guest-box');
             const loggedInArea = document.getElementById('cust-orders-logged-in-area');
             const logoutBtn = document.getElementById('cust-page-logout-btn');
             const subtitle = document.getElementById('cust-orders-subtitle');
 
-            if (!state.currentCustomerAccount) {
-                guestBox.classList.remove('hidden');
-                loggedInArea.classList.add('hidden');
+            loggedInArea.classList.remove('hidden');
+            if (state.currentCustomerAccount) {
+                logoutBtn.classList.remove('hidden');
+                subtitle.textContent = `ตรวจสอบสถานะและรับโค้ดรถของบัญชี ${state.currentCustomerAccount.contact} หรือค้นหาด้วยเลขออเดอร์`;
+                document.getElementById('cust-active-account-label').textContent = state.currentCustomerAccount.contact;
+            } else {
                 logoutBtn.classList.add('hidden');
-                subtitle.textContent = 'กรุณาเข้าสู่ระบบเพื่อตรวจสอบออเดอร์และรับโค้ดรถของคุณ';
-                lucide.createIcons();
-                return;
+                subtitle.textContent = 'ดูเลขออเดอร์ล่าสุด กดคัดลอกเลขรายการ หรือกรอกเลขออเดอร์เพื่อเช็กสถานะและรับโค้ดได้ทันทีโดยไม่ต้องล็อกอิน';
+                document.getElementById('cust-active-account-label').textContent = 'โหมดสั่งซื้อด่วน (ไม่ต้องล็อกอิน)';
             }
 
-            guestBox.classList.add('hidden');
-            loggedInArea.classList.remove('hidden');
-            logoutBtn.classList.remove('hidden');
-            subtitle.textContent = `แสดงเฉพาะออเดอร์และรหัสโค้ดรถของบัญชี ${state.currentCustomerAccount.contact} เท่านั้น`;
-            document.getElementById('cust-active-account-label').textContent = state.currentCustomerAccount.contact;
+            const latestId = getLatestOrderId();
+            const latestOrder = latestId ? state.orders.find(o => o.id === latestId) : state.orders[0];
+            const latestBox = document.getElementById('latest-order-highlight-box');
+            if (latestOrder && latestBox) {
+                latestBox.classList.remove('hidden');
+                document.getElementById('latest-order-code-display').textContent = latestOrder.id;
+                document.getElementById('latest-order-sub-info').textContent =
+                    `ผู้รับ: ${latestOrder.customer} • ${latestOrder.itemsSummary} • สถานะ: ${latestOrder.status}`;
+            } else if (latestBox) {
+                latestBox.classList.add('hidden');
+            }
 
-            const myOrders = getMyCustomerOrders();
+            const lookupQuery = (document.getElementById('customer-order-lookup-input')?.value || '').trim().toLowerCase();
+            const myOrders = lookupQuery
+                ? state.orders.filter(o => {
+                    const hay = `${o.id} ${o.customer || ''} ${o.customerContact || ''} ${o.itemsSummary || ''}`.toLowerCase();
+                    return hay.includes(lookupQuery);
+                })
+                : getMyCustomerOrders();
             const pendingOrders = myOrders.filter(o => o.status !== 'จัดส่งสำเร็จ' && o.status !== 'ปฏิเสธ / ยกเลิก');
             const approvedOrders = myOrders.filter(o => o.status === 'จัดส่งสำเร็จ');
             const totalCodesCount = approvedOrders.reduce((sum, o) => sum + (Array.isArray(o.deliveredCodes) ? o.deliveredCodes.length : 0), 0);
