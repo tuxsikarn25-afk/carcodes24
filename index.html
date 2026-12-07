@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARCODES24H - ระบบเติมเหรียญและแลกโค้ดรถ 24 ชม.</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #F0F9FF 0%, #E0F2FE 52%, #BAE6FD 100%);
+            background-attachment: fixed;
+            color: #1E293B;
+            font-family: 'Prompt', sans-serif;
+            overflow-x: hidden;
+        }
+        /* การ์ตูนรถโทนฟ้าพาสเทลด้านหลัง ไม่บังการกดปุ่มใดๆ */
+        .pastel-car-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .pastel-car-item {
+            position: absolute;
+            opacity: 0.25;
+            filter: drop-shadow(0 8px 18px rgba(56, 189, 248, 0.22));
+            animation: gentleFloatCar 7s ease-in-out infinite;
+        }
+        @keyframes gentleFloatCar {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #E0F2FE; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #7DD3FC, #93C5FD); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38BDF8; }
+        .glass-panel {
+            background: rgba(240, 249, 255, 0.9);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(125, 211, 252, 0.65);
+        }
+        .car-card-selected {
+            border-color: #38BDF8 !important;
+            background: linear-gradient(145deg, rgba(224, 242, 254, 0.98), rgba(240, 249, 255, 0.98));
+            box-shadow: 0 10px 26px rgba(56, 189, 248, 0.25);
+        }
+        .neon-glow-purple {
+            box-shadow: 0 12px 28px rgba(56, 189, 248, 0.22);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-300 selection:text-slate-900">
+
+    <!-- การ์ตูนรถน่ารักโทนฟ้าพาสเทลด้านหลัง (pointer-events-none ไม่บังการคลิก) -->
+    <div class="pastel-car-bg" aria-hidden="true">
+        <svg class="pastel-car-item w-36 sm:w-48 top-24 left-4 sm:left-10" style="animation-delay: 0s;" viewBox="0 0 200 95" fill="none">
+            <path d="M26 56L40 31C43 26 48 23 54 23H118C125 23 131 26 135 32L152 54H172C178 54 182 58 182 64V70C182 73 180 75 177 75H163C161 65 153 58 143 58C133 58 125 65 123 75H76C74 65 66 58 56 58C46 58 38 65 36 75H22C19 75 17 73 17 70V65C17 60 21 56 26 56Z" fill="#BAE6FD" stroke="#38BDF8" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M51 31H84V50H41L51 31Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M92 31H116L130 50H92V31Z" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="56" cy="75" r="12" fill="#7DD3FC" stroke="#0284C7" stroke-width="3.5"/>
+            <circle cx="56" cy="75" r="4.5" fill="#F0F9FF"/>
+            <circle cx="143" cy="75" r="12" fill="#7DD3FC" stroke="#0284C7" stroke-width="3.5"/>
+            <circle cx="143" cy="75" r="4.5" fill="#F0F9FF"/>
+            <circle cx="67" cy="43" r="2.3" fill="#0284C7"/>
+            <circle cx="77" cy="43" r="2.3" fill="#0284C7"/>
+            <path d="M70 46.5C71.2 48 73.2 48 74.4 46.5" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+
+        <svg class="pastel-car-item w-32 sm:w-44 bottom-24 right-4 sm:right-12" style="animation-delay: 2.2s;" viewBox="0 0 200 95" fill="none">
+            <path d="M24 58L38 35C41 30 46 27 52 27H124C131 27 137 30 141 36L156 55H174C179 55 183 59 183 64V70C183 73 181 75 178 75H164C162 65 154 58 144 58C134 58 126 65 124 75H76C74 65 66 58 56 58C46 58 38 65 36 75H21C18 75 16 73 16 70V66C16 61 19 58 24 58Z" fill="#A5F3FC" stroke="#0EA5E9" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M52 34H122L134 50H43L52 34Z" fill="#ECFEFF" stroke="#0EA5E9" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="56" cy="75" r="12" fill="#67E8F9" stroke="#0284C7" stroke-width="3.5"/>
+            <circle cx="56" cy="75" r="4.5" fill="#F0F9FF"/>
+            <circle cx="144" cy="75" r="12" fill="#67E8F9" stroke="#0284C7" stroke-width="3.5"/>
+            <circle cx="144" cy="75" r="4.5" fill="#F0F9FF"/>
+        </svg>
+
+        <svg class="pastel-car-item hidden md:block w-36 top-1/2 left-6" style="animation-delay: 4s;" viewBox="0 0 180 90" fill="none">
+            <path d="M22 55L34 32C37 27 42 25 48 25H115C122 25 128 28 132 34L146 53H160C165 53 169 57 169 62V68C169 71 167 73 164 73H151C149 63 141 56 131 56C121 56 113 63 111 73H68C66 63 58 56 48 56C38 56 30 63 28 73H18C15 73 13 71 13 68V64C13 59 17 55 22 55Z" fill="#C7D2FE" stroke="#60A5FA" stroke-width="3.2" stroke-linejoin="round"/>
+            <circle cx="48" cy="73" r="11" fill="#93C5FD" stroke="#2563EB" stroke-width="3.2"/>
+            <circle cx="131" cy="73" r="11" fill="#93C5FD" stroke="#2563EB" stroke-width="3.2"/>
+        </svg>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-40 glass-panel border-b border-sky-200 shadow-sm shadow-sky-100">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-2 h-16">
+                <!-- แตะโลโก้ 5 ครั้งใน 3 วินาทีเพื่อเปิดหน้าต่างแอดมิน -->
+                <div class="flex items-center gap-2 sm:gap-3 cursor-pointer select-none shrink-0" onclick="handleLogoSecretTap()" title="CARCODES24H">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-400 flex items-center justify-center shadow-sm text-white shrink-0">
+                        <i data-lucide="car" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                    <div class="leading-tight">
+                        <span class="font-extrabold text-base sm:text-xl tracking-tight text-slate-800 block whitespace-nowrap">CARCODES<span class="text-sky-500">24H</span></span>
+                        <span class="text-[9px] sm:text-[10px] text-sky-700 font-medium flex items-center gap-1 whitespace-nowrap">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span> เติมเหรียญ & แลกโค้ด 24 ชม.
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Status & Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- ป้ายสถานะ Admin ออนไลน์ | ออฟไลน์ -->
+                    <div id="admin-live-status-pill" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 whitespace-nowrap shrink-0">
+                        <span id="admin-live-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span id="admin-live-status-text" class="text-[10px] sm:text-xs font-bold text-emerald-700 whitespace-nowrap">ออนไลน์</span>
+                    </div>
+
+                    <!-- ป้ายแสดงเหรียญคงเหลือ -->
+                    <button onclick="openTopupModal()" class="px-2.5 sm:px-3 py-1.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-extrabold text-amber-700 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="เหรียญคงเหลือของคุณ">
+                        <i data-lucide="coins" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                        <span id="navbar-coin-balance">0</span>
+                    </button>
+
+                    <!-- ปุ่มตะกร้า -->
+                    <button onclick="openCartDrawer()" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-white/90 hover:bg-sky-50 border border-sky-200 text-xs sm:text-sm font-semibold text-sky-700 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <i data-lucide="shopping-cart" class="w-4 h-4 text-sky-500 shrink-0"></i>
+                        <span class="hidden sm:inline">ตะกร้า</span>
+                        <span id="navbar-cart-badge" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-sky-500 text-white rounded-full">0</span>
+                    </button>
+
+                    <!-- ปุ่มกลับหน้าร้านค้า -->
+                    <button id="admin-exit-btn" onclick="switchView('store')" class="hidden px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 border border-sky-300 text-xs sm:text-sm font-bold text-sky-800 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+                        <span class="hidden sm:inline">หน้าร้านค้า</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: หน้าร้านค้าโค้ดรถ (STOREFRONT)     -->
+    <!-- ========================================== -->
+    <main id="store-view" class="relative z-10 flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- แถบปุ่มหลัก: เติมเหรียญ, เช็คออเดอร์ & ใส่เบอร์เข้าสั่งซื้อ -->
+        <div id="store-member-banner" class="mb-6 rounded-3xl p-3.5 bg-sky-50/90 border border-sky-200 shadow-md shadow-sky-100/80 flex items-center justify-between gap-2.5 flex-wrap">
+            <div id="store-member-status-label" class="text-xs sm:text-sm font-semibold text-sky-800 px-1">
+                ยังไม่ได้ใส่เบอร์โทรศัพท์
+            </div>
+            <div id="store-member-actions" class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                <button onclick="openTopupModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 hover:from-amber-100 hover:to-amber-200 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-sm shadow-amber-100 flex items-center gap-1.5">
+                    <i data-lucide="coins" class="w-4 h-4"></i> เติมเหรียญ
+                </button>
+                <button onclick="switchView('customer-orders')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-300 to-cyan-300 hover:from-sky-200 hover:to-cyan-200 text-slate-900 text-xs sm:text-sm font-bold transition shadow-sm shadow-sky-100 flex items-center gap-1.5">
+                    <i data-lucide="package-check" class="w-4 h-4"></i> เช็คออเดอร์
+                </button>
+                <button onclick="openCustomerAuthModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-300 to-sky-300 hover:from-indigo-200 hover:to-sky-200 text-slate-900 text-xs sm:text-sm font-bold transition shadow-sm shadow-sky-100">ใส่เบอร์เข้าสั่งซื้อ</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Column: ขั้นตอนที่ 1 และ รายการโค้ดรถ -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Step 1: กรอกชื่อเล่น -->
+                <div class="bg-sky-50/90 border border-sky-200 rounded-3xl p-5 sm:p-6 shadow-md shadow-sky-100/80">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-400 to-cyan-400 text-white font-bold text-sm flex items-center justify-center shadow-sm">1</span>
+                            <h2 class="text-lg font-bold text-slate-800">กรอกชื่อเล่นของคุณ</h2>
+                        </div>
+                        <span id="step1-account-tag" class="text-[11px] px-2.5 py-1 rounded-full bg-white text-sky-700 border border-sky-200 font-semibold">ยังไม่ได้ใส่เบอร์</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">ชื่อเล่นเพื่อรับและบันทึกประวัติโค้ดรถ</label>
+                        <input type="text" id="car-buyer-name" placeholder="เช่น นิว / RacingProTH99"
+                            class="w-full bg-white/95 border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-3 text-slate-800 placeholder:text-slate-400 text-sm outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Step 2: เลือกรุ่นโค้ดรถ & เพิ่มลงตะกร้า -->
+                <div class="bg-sky-50/90 border border-sky-200 rounded-3xl p-5 sm:p-6 shadow-md shadow-sky-100/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-400 text-white font-bold text-sm flex items-center justify-center shadow-sm">2</span>
+                            <h2 class="text-lg font-bold text-slate-800">เลือกรุ่นโค้ดรถ & เพิ่มลงตะกร้า</h2>
+                        </div>
+                        <span class="text-xs text-sky-700 font-medium flex items-center gap-1">
+                            <i data-lucide="cloud" class="w-3.5 h-3.5"></i> อัปเดตสต็อกเรียลไทม์
+                        </span>
+                    </div>
+
+                    <div id="car-codes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Render via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: สรุปรายการตะกร้า & แลกโค้ดด้วยเหรียญ -->
+            <div class="lg:col-span-4">
+                <div class="bg-sky-50/90 border border-sky-200 rounded-3xl p-5 sm:p-6 shadow-lg shadow-sky-100/80 sticky top-24 space-y-5">
+                    <div class="flex items-center justify-between border-b border-sky-200 pb-3">
+                        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-sky-500"></i> ตะกร้า & สรุปเหรียญ
+                        </h3>
+                        <button onclick="clearCart()" id="clear-cart-btn" class="hidden text-[11px] text-rose-500 hover:text-rose-600 font-semibold transition">ล้างตะกร้า</button>
+                    </div>
+
+                    <!-- ตัวอย่างรถที่เลือกดู -->
+                    <div class="rounded-2xl overflow-hidden border border-sky-200 bg-white aspect-video relative">
+                        <img id="summary-car-img" src="" alt="Car Preview" onerror="this.src='https://placehold.co/600x320/e0f2fe/0284c7?text=ROBLOX+SUPER+CAR'" class="w-full h-full object-cover">
+                        <div id="summary-stock-pill" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/90 text-emerald-700 border border-emerald-200">
+                            พร้อมส่ง 0 โค้ด
+                        </div>
+                        <div id="summary-preview-label" class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900/75 text-white max-w-[75%] truncate">
+                            ตัวอย่างรุ่นรถ
+                        </div>
+                    </div>
+
+                    <!-- ข้อมูลเบอร์ลูกค้า & เหรียญคงเหลือ -->
+                    <div class="bg-white/90 border border-sky-200 rounded-2xl px-3.5 py-2.5 text-xs space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">เบอร์ลูกค้า:</span>
+                            <span id="summary-account-contact" class="font-bold text-sky-700 truncate max-w-[160px]">ยังไม่ระบุเบอร์</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">เหรียญคงเหลือ:</span>
+                            <span id="summary-coin-balance" class="font-extrabold text-amber-600">0 เหรียญ</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500">ชื่อเล่นผู้รับ:</span>
+                            <span id="summary-user" class="font-semibold text-slate-800">ยังไม่ระบุ</span>
+                        </div>
+                    </div>
+
+                    <!-- รายการสินค้าในตะกร้า -->
+                    <div>
+                        <div class="flex items-center justify-between text-xs text-slate-600 mb-2">
+                            <span>รายการที่เลือกในตะกร้า</span>
+                            <span id="summary-item-count" class="text-sky-700 font-semibold">0 คัน</span>
+                        </div>
+                        <div id="cart-items-container" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                            <!-- Render via JS -->
+                        </div>
+                    </div>
+
+                    <!-- โค้ดส่วนลด -->
+                    <div class="pt-2 border-t border-sky-200">
+                        <label class="block text-xs text-slate-600 mb-1.5">โค้ดส่วนลด (ลองกรอก: <span class="text-sky-700 font-semibold">CAR24</span> หรือ <span class="text-sky-700 font-semibold">ROBUX24</span>)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="promo-input" placeholder="กรอกโค้ดส่วนลด" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs text-slate-800 uppercase outline-none focus:border-sky-400">
+                            <button onclick="applyPromo()" class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-xs font-bold text-sky-800 border border-sky-200 transition shrink-0">ใช้โค้ด</button>
+                        </div>
+                    </div>
+
+                    <!-- สรุปยอดเหรียญ -->
+                    <div class="bg-white/95 rounded-2xl p-4 border border-sky-200 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span>ยอดรวมก่อนส่วนลด</span>
+                            <span id="summary-subtotal" class="font-semibold text-slate-700">0 เหรียญ</span>
+                        </div>
+                        <div id="summary-discount-row" class="hidden flex items-center justify-between text-xs text-emerald-600">
+                            <span>ส่วนลดโค้ด</span>
+                            <span id="summary-discount-val">-0 เหรียญ</span>
+                        </div>
+                        <div class="pt-2 border-t border-sky-100 flex items-center justify-between">
+                            <span class="text-sm text-slate-800 font-bold">เหรียญที่ต้องใช้</span>
+                            <span id="summary-price" class="text-2xl font-extrabold text-amber-500">0 เหรียญ</span>
+                        </div>
+                    </div>
+
+                    <button id="checkout-btn" onclick="redeemCartWithCoins()" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-400 to-indigo-400 hover:from-sky-300 hover:to-indigo-300 text-slate-900 font-extrabold text-sm sm:text-base shadow-md shadow-sky-200 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>แลกโค้ดรถด้วยเหรียญ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 2: หน้าเช็คออเดอร์ ประวัติเติมเหรียญ & รับโค้ด     -->
+    <!-- ========================================================== -->
+    <main id="customer-orders-view" class="hidden relative z-10 flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-sky-50/95 border border-sky-200 p-6 rounded-3xl shadow-md">
+            <div>
+                <div class="inline-flex items-center gap-2 text-sky-700 text-xs font-bold uppercase tracking-wider mb-1">
+                    <i data-lucide="coins" class="w-4 h-4"></i> WALLET, TOP-UP & CODE VAULT
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-800">เช็คออเดอร์ ประวัติเติมเหรียญ & รับโค้ดรถ</h1>
+                <p id="cust-orders-subtitle" class="text-xs text-slate-600 mt-1">แสดงเฉพาะรายการของเบอร์โทรศัพท์คุณเท่านั้น</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="openTopupModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-200 to-amber-300 hover:from-amber-100 hover:to-amber-200 text-slate-900 text-xs font-extrabold transition flex items-center gap-1.5">
+                    <i data-lucide="coins" class="w-4 h-4"></i> เติมเหรียญเพิ่ม
+                </button>
+                <button onclick="switchView('store')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-300 to-cyan-300 hover:from-sky-200 hover:to-cyan-200 text-slate-900 text-xs font-bold transition flex items-center gap-1.5">
+                    <i data-lucide="store" class="w-4 h-4"></i> กลับหน้าร้านค้า
+                </button>
+                <button id="cust-page-logout-btn" onclick="logoutCustomerAccount()" class="hidden px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> เปลี่ยนเบอร์
+                </button>
+            </div>
+        </div>
+
+        <div id="cust-orders-guest-box" class="hidden bg-sky-50/95 border border-sky-200 rounded-3xl p-8 text-center max-w-lg mx-auto space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center mx-auto text-sky-600">
+                <i data-lucide="phone" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-lg font-bold text-slate-800">กรุณาใส่เบอร์โทรศัพท์เพื่อเช็คออเดอร์และเหรียญของคุณ</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                แค่กรอกเบอร์โทรศัพท์ก็เข้าใช้งานได้ทันที ระบบจะจดจำเบอร์ของคุณและซิงก์เหรียญกับโค้ดรถผ่าน Firebase Cloud
+            </p>
+            <button onclick="openCustomerAuthModal()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 text-xs font-extrabold transition">ใส่เบอร์เข้าใช้งาน</button>
+        </div>
+
+        <div id="cust-orders-logged-in-area" class="space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                    <span class="text-xs text-slate-500">เหรียญคงเหลือ</span>
+                    <div id="cust-stat-coins" class="text-2xl font-extrabold text-amber-600 mt-1">0 เหรียญ</div>
+                </div>
+                <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                    <span class="text-xs text-slate-500">รายการเติมเหรียญ</span>
+                    <div id="cust-stat-topups" class="text-2xl font-extrabold text-sky-700 mt-1">0 รายการ</div>
+                </div>
+                <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                    <span class="text-xs text-slate-500">ออเดอร์แลกโค้ด</span>
+                    <div id="cust-stat-orders" class="text-2xl font-extrabold text-slate-800 mt-1">0 รายการ</div>
+                </div>
+                <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                    <span class="text-xs text-slate-500">โค้ดรถที่ได้รับ</span>
+                    <div id="cust-stat-codes" class="text-2xl font-extrabold text-emerald-600 mt-1">0 โค้ด</div>
+                </div>
+            </div>
+
+            <!-- ประวัติการเติมเหรียญ & ตรวจสลิปที่แนบมา -->
+            <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-amber-500"></i> ประวัติการเติมเหรียญ & สลิปที่แนบของคุณ
+                    </h2>
+                    <span class="text-xs text-slate-500">เบอร์: <strong id="cust-active-account-label" class="text-sky-700">-</strong></span>
+                </div>
+                <div id="customer-topup-history-list" class="space-y-2.5">
+                    <!-- Render via JS -->
+                </div>
+            </div>
+
+            <!-- ประวัติออเดอร์แลกโค้ดรถ -->
+            <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 space-y-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-sky-500"></i> ประวัติการแลกโค้ดรถของคุณ
+                </h2>
+                <div id="customer-orders-cards-list" class="space-y-4">
+                    <!-- Render via JS -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VIEW 3: ระบบหลังบ้านควบคุม (ADMIN PANEL)  -->
+    <!-- ========================================== -->
+    <main id="admin-view" class="hidden relative z-10 flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-sky-50/95 border border-sky-200 p-6 rounded-3xl neon-glow-purple">
+            <div>
+                <div class="inline-flex items-center gap-2 text-sky-700 text-xs font-bold uppercase tracking-wider mb-1">
+                    <i data-lucide="sliders" class="w-4 h-4"></i> CARCODES24H ADMIN CONTROL CENTER • MAX 2 DEVICES
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-800">ระบบหลังบ้านควบคุมร้านเติมเหรียญ & โค้ดรถ</h1>
+                <p class="text-xs text-slate-600 mt-1">อนุมัติเติมเหรียญให้เบอร์ลูกค้า ปรับเหรียญ & ใส่หมายเหตุยอดไม่ตรง จัดการสถานะออนไลน์/ออฟไลน์ และสต็อกโค้ดรถ</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- ปุ่มสถานะ ออนไลน์ | ออฟไลน์ ของ Admin -->
+                <div class="bg-white border border-sky-200 px-3 py-1.5 rounded-2xl flex items-center gap-2">
+                    <span class="text-xs text-slate-700 font-semibold">สถานะแอดมิน:</span>
+                    <div class="inline-flex rounded-xl bg-sky-50 p-0.5 border border-sky-200 text-xs font-bold">
+                        <button type="button" id="btn-admin-status-online" onclick="setAdminOnlineStatus(true)" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white shadow-sm transition">
+                            ออนไลน์
+                        </button>
+                        <button type="button" id="btn-admin-status-offline" onclick="setAdminOnlineStatus(false)" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                            ออฟไลน์
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="logoutCurrentAdminDevice()" class="px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-800 flex items-center gap-1.5 transition">
+                    <i data-lucide="user-x" class="w-4 h-4"></i> ล้างสิทธิ์เครื่องนี้
+                </button>
+                <button onclick="switchView('store')" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="store" class="w-4 h-4"></i> หน้าร้านค้า
+                </button>
+            </div>
+        </div>
+
+        <!-- สถิติภาพรวม -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                <span class="text-xs text-slate-500">ยอดเติมเหรียญที่อนุมัติ</span>
+                <div id="stat-revenue" class="text-2xl font-extrabold text-emerald-600 mt-1">฿0</div>
+            </div>
+            <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                <span class="text-xs text-slate-500">เหรียญในระบบทั้งหมด</span>
+                <div id="stat-coins-circulating" class="text-2xl font-extrabold text-amber-600 mt-1">0 เหรียญ</div>
+            </div>
+            <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                <span class="text-xs text-slate-500">จำนวนรุ่นรถ</span>
+                <div id="stat-models" class="text-2xl font-extrabold text-sky-700 mt-1">0 รุ่น</div>
+            </div>
+            <div class="bg-sky-50/95 border border-sky-200 p-4 rounded-2xl">
+                <span class="text-xs text-slate-500">โค้ดรถพร้อมส่ง</span>
+                <div id="stat-stock" class="text-2xl font-extrabold text-indigo-700 mt-1">0 โค้ด</div>
+            </div>
+        </div>
+
+        <!-- ปรับเหรียญของเบอร์ลูกค้าโดยตรง -->
+        <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="coin" class="w-5 h-5 text-amber-500"></i> ปรับเหรียญให้เบอร์ลูกค้าโดยตรง
+                    </h2>
+                    <p class="text-xs text-slate-500">เพิ่มเหรียญ หักเหรียญ หรือตั้งยอดเหรียญคงเหลือของเบอร์ลูกค้าได้ทันที (เช่น กรณีโอนยอดมาไม่ตรงตามสลิป)</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">กระเป๋าเหรียญลูกค้า <span id="admin-wallets-count">0</span> เบอร์</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-white/95 border border-sky-200 rounded-2xl p-4 text-xs">
+                <div class="md:col-span-3">
+                    <label class="block text-slate-600 font-semibold mb-1">เบอร์โทรศัพท์ลูกค้า</label>
+                    <input type="tel" id="adjust-coin-phone" list="admin-known-phones-list" placeholder="เช่น 0812345678" oninput="syncCurrentPhoneCoinsPreview()" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 font-mono text-slate-800 outline-none">
+                    <datalist id="admin-known-phones-list"></datalist>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-slate-600 font-semibold mb-1">โหมดการปรับ</label>
+                    <select id="adjust-coin-mode" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-2.5 py-2 text-slate-800 font-bold outline-none">
+                        <option value="add">+ เพิ่มเหรียญ</option>
+                        <option value="sub">- หักเหรียญ</option>
+                        <option value="set">= ตั้งยอดเหรียญ</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-slate-600 font-semibold mb-1">จำนวนเหรียญ</label>
+                    <input type="number" id="adjust-coin-amount" min="0" placeholder="เช่น 50" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 font-bold text-amber-700 outline-none">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-slate-600 font-semibold mb-1">หมายเหตุการปรับเหรียญ</label>
+                    <input type="text" id="adjust-coin-note" placeholder="เช่น ลูกค้าโอนมา 50 บาท ยอดไม่ตรงตามคำขอ" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                </div>
+                <div class="md:col-span-2 flex items-end">
+                    <button type="button" onclick="adminAdjustCustomerCoins()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-900 font-extrabold transition">
+                        บันทึกเหรียญ
+                    </button>
+                </div>
+                <div id="adjust-coin-current-info" class="md:col-span-12 text-[11px] text-sky-700 font-medium">
+                    กรอกหรือเลือกเบอร์ลูกค้าเพื่อดูเหรียญคงเหลือปัจจุบัน
+                </div>
+            </div>
+
+            <div id="admin-wallets-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                <!-- Render via JS -->
+            </div>
+        </div>
+
+        <!-- คำขอเติมเหรียญรอตรวจสอบ / อนุมัติ / ยกเลิกพร้อมหมายเหตุยอดไม่ตรง -->
+        <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="coins" class="w-5 h-5 text-amber-500"></i> รายการเติมเหรียญของลูกค้า (ตรวจสลิป / ปรับเหรียญ / ยกเลิกพร้อมหมายเหตุ)
+                    </h2>
+                    <p class="text-xs text-slate-500">กดที่รูปสลิปหรือปุ่ม "ดูสลิปใหญ่" เพื่อขยายตรวจสลิปชัดๆ แล้วกดอนุมัติหรือยกเลิกพร้อมหมายเหตุ</p>
+                </div>
+                <span id="pending-topups-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">รอตรวจ 0 รายการ</span>
+            </div>
+            <div id="admin-topup-requests-list" class="space-y-3">
+                <!-- Render via JS -->
+            </div>
+        </div>
+
+        <!-- ประวัติการแลกโค้ดรถของลูกค้า -->
+        <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="package-check" class="w-5 h-5 text-sky-500"></i> ประวัติการแลกโค้ดรถของลูกค้า (รับโค้ดทันที)
+                </h2>
+                <span id="pending-orders-badge" class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">แลกสำเร็จ 0 ออเดอร์</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-sky-200 text-[11px] text-slate-500 uppercase">
+                            <th class="py-2.5 px-2">เลขออเดอร์</th>
+                            <th class="py-2.5 px-2">เบอร์ / ชื่อเล่น</th>
+                            <th class="py-2.5 px-2">รายการ</th>
+                            <th class="py-2.5 px-2">เหรียญที่ใช้</th>
+                            <th class="py-2.5 px-2">โค้ดที่ส่งทันที</th>
+                            <th class="py-2.5 px-2">สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-orders-table" class="text-xs divide-y divide-sky-100">
+                        <!-- Render via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ระบบบัญชีรับเงินของร้าน -->
+        <div class="bg-sky-50/95 border border-sky-200 rounded-3xl p-5 sm:p-6 space-y-5">
+            <div class="border-b border-sky-200 pb-3">
+                <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="landmark" class="w-5 h-5 text-sky-500"></i> ระบบบัญชีรับเงินเติมเหรียญของร้าน
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">ตั้งค่าบัญชีธนาคาร พร้อมเพย์ และรูปคิวอาร์โค้ดรับเงิน</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white/95 border border-sky-200 rounded-2xl p-4 space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span id="account-form-title" class="font-bold text-slate-800 text-sm">เพิ่มบัญชีรับเงินใหม่</span>
+                        <button id="cancel-edit-account-btn" onclick="cancelEditReceivingAccount()" class="hidden text-[11px] text-rose-500 underline">ยกเลิกแก้ไข</button>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">ธนาคาร / พร้อมเพย์</label>
+                        <select id="rec-bank-name" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                            <option value="พร้อมเพย์ (PromptPay)">พร้อมเพย์ (PromptPay)</option>
+                            <option value="กสิกรไทย (KBANK)">กสิกรไทย (KBANK)</option>
+                            <option value="ไทยพาณิชย์ (SCB)">ไทยพาณิชย์ (SCB)</option>
+                            <option value="กรุงไทย (KTB)">กรุงไทย (KTB)</option>
+                            <option value="ทรูมันนี่ วอลเล็ท (TrueMoney)">ทรูมันนี่ วอลเล็ท (TrueMoney)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">เลขที่บัญชี / เบอร์พร้อมเพย์</label>
+                        <input type="text" id="rec-account-number" placeholder="เช่น 089-123-4567" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">ชื่อบัญชีผู้รับเงิน</label>
+                        <input type="text" id="rec-account-holder" placeholder="เช่น CARCODES24H" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-slate-600">รูปคิวอาร์โค้ดรับเงิน (QR Code)</label>
+                            <button type="button" id="clear-rec-qr-btn" onclick="clearReceivingQrUpload()" class="hidden text-[11px] text-rose-500 underline">ลบรูป QR</button>
+                        </div>
+                        <input type="url" id="rec-qr-url" oninput="previewReceivingQrFromUrl()" placeholder="ลิงก์รูป QR https://... หรืออัปโหลดด้านล่าง" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none mb-2">
+                        <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-dashed border-sky-300 cursor-pointer text-sky-700 transition">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            <span id="rec-qr-file-label">อัปโหลดรูปคิวอาร์โค้ดจากเครื่อง</span>
+                            <input type="file" id="rec-qr-file" accept="image/*" onchange="handleReceivingQrUpload(event)" class="hidden">
+                        </label>
+                        <div id="rec-qr-preview-wrap" class="hidden flex items-center gap-3 p-2 rounded-xl bg-sky-50 border border-sky-200 mt-2">
+                            <img id="rec-qr-preview-img" src="" alt="QR Preview" class="w-14 h-14 rounded-lg bg-white p-1 object-contain">
+                            <span class="text-[11px] text-emerald-700 font-semibold">พร้อมแสดงให้ลูกค้าสแกนตอนเติมเหรียญ</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">หมายเหตุ</label>
+                        <input type="text" id="rec-note" placeholder="เช่น โอนตรงบัญชีร้านเท่านั้น" class="w-full bg-sky-50/60 border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                    </div>
+                    <button onclick="saveReceivingAccount()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-900 font-extrabold transition">
+                        <span id="save-account-btn-label">บันทึกบัญชีรับเงิน</span>
+                    </button>
+                </div>
+
+                <div class="lg:col-span-7 space-y-2.5">
+                    <div class="text-xs text-slate-600">บัญชีที่เปิดใช้งาน: <strong id="active-accounts-count" class="text-emerald-600">0</strong> บัญชี</div>
+                    <div id="receiving-accounts-list" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ความปลอดภัยแอดมิน & สิทธิ์ 2 เครื่อง -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-sky-50/95 border border-sky-200 p-5 rounded-3xl space-y-4">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-sky-500"></i> รหัสผ่านแอดมิน & รีเซ็ตระบบ
+                </h2>
+                <div class="text-xs space-y-3">
+                    <div>
+                        <label class="block text-slate-600 mb-1">รหัสผ่านเข้าหลังบ้าน (ค่าเริ่มต้น: 123)</label>
+                        <input type="text" id="admin-password-input" placeholder="ตั้งรหัสผ่านแอดมินใหม่" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2.5 text-slate-800 outline-none">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="adminSavePassword()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold text-xs transition">
+                            บันทึกรหัสผ่านใหม่
+                        </button>
+                        <button onclick="adminResetAllData()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition">
+                            รีเซ็ตข้อมูลทั้งหมด
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-sky-50/95 border border-sky-200 p-5 rounded-3xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-sky-500"></i> สิทธิ์เครื่องแอดมิน (<span id="admin-device-count">0</span>/2 เครื่อง)
+                    </h2>
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">สูงสุด 2 เครื่อง</span>
+                </div>
+                <p class="text-[11px] text-slate-500">รหัสเครื่องนี้: <code id="current-device-id-label" class="text-sky-700 font-mono"></code></p>
+                <div id="admin-devices-list" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+
+        <!-- ปรับแพ็กเกจปุ่มเติมเหรียญหน้าร้าน -->
+        <div class="bg-sky-50/95 border border-sky-200 p-5 sm:p-6 rounded-3xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200 pb-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="coins" class="w-5 h-5 text-amber-500"></i> ปรับแพ็กเกจปุ่มเติมเหรียญ (หน้าต่างเติมเหรียญเข้าบัญชี)
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">ตั้งค่าตัวเลขทั้ง 4 ปุ่มในหน้าต่างเติมเหรียญได้อิสระ และกดบันทึกเพื่ออัปเดตทันทีเหมือนการเพิ่มสต็อก</p>
+                </div>
+                <button type="button" onclick="adminResetTopupPackages()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-xs font-bold text-sky-800 transition self-start sm:self-auto">
+                    คืนค่าเริ่มต้น (20/50/100/300)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div class="bg-white border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-bold text-slate-600">ปุ่มที่ 1 (เหรียญ / บาท)</label>
+                    <input type="number" id="pkg-coin-0" min="1" class="w-full bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2 font-extrabold text-amber-700 outline-none">
+                </div>
+                <div class="bg-white border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-bold text-slate-600">ปุ่มที่ 2 (เหรียญ / บาท)</label>
+                    <input type="number" id="pkg-coin-1" min="1" class="w-full bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2 font-extrabold text-amber-700 outline-none">
+                </div>
+                <div class="bg-white border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-bold text-slate-600">ปุ่มที่ 3 (เหรียญ / บาท)</label>
+                    <input type="number" id="pkg-coin-2" min="1" class="w-full bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2 font-extrabold text-amber-700 outline-none">
+                </div>
+                <div class="bg-white border border-sky-200 rounded-2xl p-3 space-y-1.5">
+                    <label class="block font-bold text-slate-600">ปุ่มที่ 4 (เหรียญ / บาท)</label>
+                    <input type="number" id="pkg-coin-3" min="1" class="w-full bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2 font-extrabold text-amber-700 outline-none">
+                </div>
+            </div>
+
+            <button type="button" onclick="adminSaveTopupPackages()" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-900 font-extrabold text-xs transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> บันทึกแพ็กเกจปุ่มเติมเหรียญ
+            </button>
+        </div>
+
+        <!-- เพิ่มรถใหม่ / เติมสต็อก & แก้ไขรถ -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-sky-50/95 border border-sky-200 p-5 rounded-3xl space-y-3 text-xs">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5 text-sky-500"></i> เพิ่มรุ่นรถใหม่ขึ้นหน้าร้าน
+                    </h2>
+                    <div>
+                        <label class="block text-slate-600 mb-1">ชื่อรุ่นรถ</label>
+                        <input type="text" id="new-car-name" placeholder="เช่น โค้ดรถ Koenigsegg Jesko" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-slate-600 mb-1">ราคาแลก (เหรียญ)</label>
+                            <input type="number" id="new-car-price" placeholder="เช่น 120" min="1" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-slate-600 mb-1">ป้ายกำกับ</label>
+                            <input type="text" id="new-car-badge" value="พร้อมส่ง" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">รูปภาพรถ (URL หรือ อัปโหลด)</label>
+                        <input type="url" id="new-car-image" placeholder="https://..." class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none mb-2">
+                        <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-dashed border-sky-300 cursor-pointer text-sky-700 transition">
+                            <i data-lucide="image-plus" class="w-4 h-4"></i>
+                            <span id="new-car-file-label">เลือกรูปภาพรถจากเครื่อง</span>
+                            <input type="file" id="new-car-file" accept="image/*" onchange="handleNewCarImageUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">รายละเอียดรถ</label>
+                        <input type="text" id="new-car-desc" placeholder="เช่น ปลดล็อกรถพร้อมชุดแต่ง" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">โค้ดรถเริ่มต้น (บรรทัดละ 1 โค้ด)</label>
+                        <textarea id="new-car-codes" rows="3" placeholder="CODE-001&#10;CODE-002" class="w-full bg-white border border-sky-200 rounded-xl p-3 font-mono text-emerald-700 outline-none"></textarea>
+                    </div>
+                    <button onclick="adminCreateNewCar()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold transition">
+                        บันทึกและวางขายทันที
+                    </button>
+                </div>
+
+                <div class="bg-sky-50/95 border border-sky-200 p-5 rounded-3xl space-y-3 text-xs">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="package-plus" class="w-5 h-5 text-emerald-500"></i> เติมสต็อกโค้ดรถเพิ่ม
+                    </h2>
+                    <div>
+                        <label class="block text-slate-600 mb-1">เลือกรุ่นรถ</label>
+                        <select id="admin-car-select" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-slate-800 outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-600 mb-1">โค้ดรถที่ต้องการเพิ่ม (บรรทัดละ 1 โค้ด)</label>
+                        <textarea id="admin-new-codes" rows="3" placeholder="CAR-CODE-8899" class="w-full bg-white border border-sky-200 rounded-xl p-3 font-mono text-emerald-700 outline-none"></textarea>
+                    </div>
+                    <button onclick="adminAddCarStock()" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-900 font-extrabold transition">
+                        + เพิ่มโค้ดเข้าคลัง
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-sky-50/95 border border-sky-200 p-5 rounded-3xl space-y-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-sky-500"></i> จัดการเหรียญที่ใช้แลก รูปภาพ และสต็อกรถแต่ละรุ่น
+                </h2>
+                <div id="admin-manage-cars-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-sky-200 bg-sky-50/80 mt-12 py-6">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800">CARCODES24H</span>
+                <span>© 2026 ร้านเติมเหรียญ & แลกโค้ดรถ 24 ชั่วโมง</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="firebase-footer-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="firebase-footer-text">กำลังเชื่อมต่อฐานข้อมูล Firebase Cloud...</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ดูรูปสลิปขนาดใหญ่ (SLIP LIGHTBOX MODAL)            -->
+    <!-- ========================================================== -->
+    <div id="slip-lightbox-modal" onclick="closeSlipLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-sky-50 border border-sky-200 rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl relative space-y-4">
+            <div class="flex items-center justify-between gap-3 border-b border-sky-200 pb-3">
+                <div>
+                    <h3 id="slip-lightbox-title" class="text-base sm:text-lg font-extrabold text-slate-800">ตรวจสอบสลิปโอนเงิน</h3>
+                    <p id="slip-lightbox-subtitle" class="text-xs text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="closeSlipLightbox()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-sky-200 text-slate-700 hover:text-rose-600 text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i> ปิด
+                </button>
+            </div>
+            <div class="bg-white rounded-2xl border border-sky-200 p-3 flex items-center justify-center max-h-[72vh] overflow-auto">
+                <img id="slip-lightbox-img" src="" alt="Full Slip Preview" class="max-w-full max-h-[66vh] object-contain rounded-xl">
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: กรอกเบอร์โทรศัพท์เข้าใช้งาน (จำเบอร์อัตโนมัติ)     -->
+    <!-- ========================================================== -->
+    <div id="customer-auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeCustomerAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center mx-auto mb-2 text-sky-600">
+                    <i data-lucide="phone-call" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-800">ใส่เบอร์โทรศัพท์เข้าใช้งาน</h3>
+                <p class="text-xs text-slate-600 mt-1">แค่กรอกเบอร์โทรก็เข้าใช้งานได้ทันที ระบบจะจดจำเบอร์และเหรียญของคุณไว้</p>
+            </div>
+            <form onsubmit="handleQuickPhoneSubmit(event)" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block text-slate-700 font-semibold mb-1">เบอร์โทรศัพท์ (9-10 หลัก ขึ้นต้นด้วย 0)</label>
+                    <input type="tel" id="cust-phone-input" required placeholder="เช่น 0812345678" class="w-full bg-white border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-3 text-slate-800 text-sm font-mono outline-none">
+                </div>
+                <div>
+                    <label class="block text-slate-700 font-semibold mb-1">ชื่อเล่นของคุณ (ไม่บังคับ)</label>
+                    <input type="text" id="cust-nickname-input" placeholder="เช่น นิว" class="w-full bg-white border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-2.5 text-slate-800 text-sm outline-none">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold text-sm shadow-sm transition">
+                    ยืนยันเบอร์และเข้าใช้งาน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: เติมเหรียญ (TOP-UP COINS)                         -->
+    <!-- ========================================================== -->
+    <div id="topup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative my-auto space-y-4">
+            <button onclick="closeTopupModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-1">
+                    <i data-lucide="coins" class="w-3.5 h-3.5"></i> 1 บาท = 1 เหรียญ
+                </span>
+                <h3 class="text-xl font-extrabold text-slate-800">เติมเหรียญเข้าบัญชี</h3>
+                <p class="text-xs text-slate-600 mt-0.5">เบอร์ลูกค้า: <strong id="topup-phone-label" class="text-sky-700">-</strong> • เหรียญปัจจุบัน: <strong id="topup-current-coins-label" class="text-amber-600">0 เหรียญ</strong></p>
+            </div>
+
+            <!-- เลือกแพ็กเกจเหรียญ -->
+            <div id="topup-packages-grid" class="grid grid-cols-4 gap-2 text-xs">
+                <!-- Render via JS -->
+            </div>
+
+            <div class="text-xs">
+                <label class="block text-slate-700 font-semibold mb-1">จำนวนเหรียญที่ต้องการเติม (บาท)</label>
+                <input type="number" id="topup-amount-input" min="10" step="10" value="100" oninput="onTopupAmountChange()" class="w-full bg-white border border-sky-200 rounded-2xl px-4 py-2.5 text-slate-800 font-bold outline-none">
+            </div>
+
+            <!-- บัญชีรับเงิน -->
+            <div class="bg-white/95 border border-sky-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-sky-800">บัญชีรับเงินของร้าน</span>
+                    <select id="topup-account-select" onchange="onSelectTopupAccount()" class="bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1 text-slate-800 outline-none"></select>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <div>
+                        <div id="topup-bank-label" class="font-bold text-slate-800">-</div>
+                        <div id="topup-account-number" class="font-mono font-extrabold text-sky-700 text-sm">-</div>
+                        <div id="topup-account-holder" class="text-slate-600">-</div>
+                        <div class="mt-1 text-slate-700">ยอดโอน: <span id="topup-pay-amount" class="text-lg font-extrabold text-emerald-600">฿100</span></div>
+                    </div>
+                    <img id="topup-qr-img" src="" alt="QR" class="w-24 h-24 rounded-xl bg-white p-1 border border-sky-200 object-contain shrink-0">
+                </div>
+            </div>
+
+            <!-- แนบสลิปเติมเหรียญ -->
+            <div class="space-y-2 text-xs">
+                <label class="block font-bold text-slate-800">แนบสลิปโอนเงินเติมเหรียญ <span class="text-rose-500">*</span></label>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <label for="topup-slip-input" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 font-bold transition cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                        <span>เลือกไฟล์สลิป</span>
+                    </label>
+                    <span id="topup-slip-filename" class="text-slate-600 break-all">ยังไม่ได้เลือกไฟล์สลิป</span>
+                    <input type="file" id="topup-slip-input" accept="image/*" onchange="handleTopupSlipUpload(event)" class="sr-only">
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <img id="topup-slip-preview" src="" onclick="openSlipLightbox(this.src, 'ตัวอย่างสลิปที่เลือก', 'ตรวจสอบความชัดเจนก่อนส่งคำขอ')" alt="Slip Preview" class="hidden max-h-36 rounded-xl border border-sky-200 object-contain mx-auto cursor-zoom-in">
+                    <button type="button" id="topup-slip-zoom-btn" onclick="openSlipLightbox(topupSlipData, 'ตัวอย่างสลิปที่เลือก', topupSlipFileName || 'สลิปเติมเหรียญ')" class="hidden text-[11px] font-bold text-sky-700 hover:underline">กดเพื่อดูสลิปใหญ่</button>
+                </div>
+            </div>
+
+            <button type="button" id="submit-topup-btn" onclick="submitTopupRequest()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-900 font-extrabold text-sm shadow-sm transition">
+                ส่งคำขอเติมเหรียญ & แนบสลิป
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- DRAWER: ตะกร้าสินค้า (CART DRAWER)         -->
+    <!-- ========================================================== -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-sm flex justify-end">
+        <div class="bg-sky-50 border-l border-sky-200 w-full max-w-md h-full p-5 sm:p-6 flex flex-col justify-between shadow-2xl">
+            <div class="flex items-center justify-between border-b border-sky-200 pb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-5 h-5 text-sky-500"></i> ตะกร้าโค้ดรถของคุณ
+                </h3>
+                <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="drawer-cart-items" class="flex-grow overflow-y-auto py-4 space-y-3 pr-1"></div>
+
+            <div class="border-t border-sky-200 pt-4 space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-600">
+                    <span>ยอดรวมเหรียญ</span>
+                    <span id="drawer-subtotal" class="font-semibold text-slate-800">0 เหรียญ</span>
+                </div>
+                <div id="drawer-discount-row" class="hidden flex items-center justify-between text-xs text-emerald-600">
+                    <span>ส่วนลดโค้ด</span>
+                    <span id="drawer-discount-val">-0 เหรียญ</span>
+                </div>
+                <div class="flex items-center justify-between text-base font-extrabold text-slate-800">
+                    <span>เหรียญที่ต้องใช้</span>
+                    <span id="drawer-total" class="text-amber-600 text-xl">0 เหรียญ</span>
+                </div>
+                <button onclick="closeCartDrawer(); redeemCartWithCoins();" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> แลกโค้ดรถด้วยเหรียญ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ล็อกอินระบบหลังบ้าน (รหัสเริ่มต้น 123, จำกัด 2 เครื่อง) -->
+    <!-- ========================================================== -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-sm w-full p-6 shadow-2xl relative text-center">
+            <button onclick="closeAdminLoginModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center mx-auto mb-3 text-sky-600">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800 mb-1">เข้าสู่ระบบหลังบ้านแอดมิน</h3>
+            <div id="admin-login-device-warning" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-left leading-relaxed space-y-2">
+                <div>สิทธิ์แอดมินครบ 2 เครื่องแล้ว กดปุ่มด้านล่างเพื่อล้างสิทธิ์ทั้งหมดแล้วเข้าใช้งานได้เลย</div>
+                <button type="button" onclick="clearAllAdminDevicesFromModal()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition">
+                    ล้างเครื่องแอดมินที่เต็มทั้งหมดทันที
+                </button>
+            </div>
+            <input type="password" id="admin-login-pass" onkeydown="if(event.key==='Enter') verifyAdminLogin()" placeholder="กรอกรหัสผ่านแอดมิน (เริ่มต้น: 123)" class="w-full bg-white border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-3 text-center text-slate-800 text-sm outline-none mb-3">
+            <button onclick="verifyAdminLogin()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold text-sm transition">
+                เข้าสู่ระบบหลังบ้าน
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- ========================================================== -->
+    <!-- FIREBASE REALTIME DATABASE SYNC                            -->
+    <!-- ========================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getDatabase, ref, update, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzCLmIP1GT680hU0AVzy59kwzMO64Q8Rw",
+            authDomain: "corcodes24h.firebaseapp.com",
+            databaseURL: "https://corcodes24h-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "corcodes24h",
+            storageBucket: "corcodes24h.firebasestorage.app",
+            messagingSenderId: "886737569262",
+            appId: "1:886737569262:web:b96fab66301ad02156baff",
+            measurementId: "G-YMMZVWP0NH"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const storeRootRef = ref(db, 'carcodes24h_coin_store');
+        const connectedRef = ref(db, '.info/connected');
+
+        function setFirebaseSyncBadge(status) {
+            const dot = document.getElementById('firebase-footer-dot');
+            const text = document.getElementById('firebase-footer-text');
+            if (!dot || !text) return;
+            if (status === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'เชื่อมต่อฐานข้อมูล Firebase Cloud แล้ว';
+            } else if (status === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                text.textContent = 'กำลังบันทึกข้อมูลขึ้น Cloud...';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                text.textContent = 'กำลังเชื่อมต่อ Firebase Cloud...';
+            }
+        }
+
+        onValue(connectedRef, (snap) => {
+            setFirebaseSyncBadge(snap.val() === true ? 'connected' : 'offline');
+        });
+
+        window.pushStoreToFirebase = async function(payload) {
+            try {
+                setFirebaseSyncBadge('syncing');
+                const cleanPayload = JSON.parse(JSON.stringify(payload));
+                cleanPayload.updatedAt = Date.now();
+                await update(storeRootRef, cleanPayload);
+                setFirebaseSyncBadge('connected');
+            } catch (err) {
+                console.error('Firebase write error:', err);
+                setFirebaseSyncBadge('offline');
+            }
+        };
+
+        (async function bootstrapFirebaseSync() {
+            try {
+                const snap = await get(storeRootRef);
+                if (!snap.exists() && typeof window.buildCloudPayload === 'function') {
+                    await window.pushStoreToFirebase(window.buildCloudPayload());
+                } else if (snap.exists() && typeof window.applyCloudSnapshot === 'function') {
+                    window.applyCloudSnapshot(snap.val());
+                }
+            } catch (err) {
+                console.warn('Firebase initial read warning:', err);
+            }
+
+            onValue(storeRootRef, (snapshot) => {
+                if (snapshot.exists() && typeof window.applyCloudSnapshot === 'function') {
+                    window.applyCloudSnapshot(snapshot.val());
+                }
+            });
+        })();
+    </script>
+
+    <!-- ========================================================== -->
+    <!-- MAIN APPLICATION LOGIC                                     -->
+    <!-- ========================================================== -->
+    <script>
+        const DEFAULT_CAR_IMG = 'https://placehold.co/600x320/e0f2fe/0284c7?text=ROBLOX+SUPER+CAR';
+        const STORAGE_KEY = 'CARCODES24H_COIN_STORE_V1';
+        const REMEMBERED_PHONE_KEY = 'CARCODES24H_REMEMBERED_PHONE_V1';
+        const DEVICE_ID_KEY = 'CARCODES24H_DEVICE_ID_V1';
+        const MAX_ADMIN_DEVICES = 2;
+        const DEFAULT_ADMIN_PASSWORD = '123';
+        const DEFAULT_TOPUP_PACKAGES = [20, 50, 100, 300];
+
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'car-hyper',
+                name: 'โค้ดรถ Hypercar Limited V12',
+                price: 120,
+                badge: 'ยอดนิยม',
+                image: 'https://placehold.co/600x320/e0f2fe/0369a1?text=HYPERCAR+LIMITED+V12',
+                desc: 'ปลดล็อกรถระดับ Hypercar ความเร็วสูงสุด พร้อมชุดแต่งน่ารัก',
+                codes: ['HYPER-V12-8829-TH', 'HYPER-V12-9941-VIP', 'HYPER-V12-3012-PRO']
+            },
+            {
+                id: 'car-drift',
+                name: 'โค้ดแพ็กเกจ JDM Drift Pastel',
+                price: 80,
+                badge: 'คุ้มค่า',
+                image: 'https://placehold.co/600x320/cffafe/0e7490?text=JDM+DRIFT+PASTEL',
+                desc: 'รถสปอร์ตสายดริฟต์โทนฟ้าพาสเทล + เหรียญโบนัสในเกม',
+                codes: ['JDM-DRIFT-7712-GO', 'JDM-DRIFT-5540-MAX', 'JDM-DRIFT-9081-PRO']
+            },
+            {
+                id: 'car-police',
+                name: 'โค้ดรถสายตรวจ Sky Patrol VIP',
+                price: 150,
+                badge: 'หายาก',
+                image: 'https://placehold.co/600x320/dbeafe/1d4ed8?text=SKY+PATROL+VIP',
+                desc: 'รถสายตรวจติดไฟไซเรนเต็มระบบ + สิทธิ์ VIP พิเศษ',
+                codes: ['PATROL-VIP-1109', 'PATROL-VIP-2204']
+            },
+            {
+                id: 'car-starter',
+                name: 'โค้ดรถเริ่มต้น Cloud Cruiser',
+                price: 50,
+                badge: 'ราคาประหยัด',
+                image: 'https://placehold.co/600x320/e0f2fe/0284c7?text=CLOUD+CRUISER',
+                desc: 'เหมาะสำหรับผู้เล่นใหม่ รับรถสปอร์ตพร้อมทุนแต่งรถทันที',
+                codes: ['CLOUD-4401', 'CLOUD-4402', 'CLOUD-4403', 'CLOUD-4404']
+            }
+        ];
+
+        const DEFAULT_RECEIVING_ACCOUNTS = [
+            {
+                id: 'acc-promptpay-1',
+                bankName: 'พร้อมเพย์ (PromptPay)',
+                accountNumber: '089-999-9999',
+                accountHolder: 'CARCODES24H OFFICIAL',
+                qrImage: '',
+                note: 'โอนยอดแล้วแนบสลิปเพื่อรับเหรียญเข้าบัญชี (1 บาท = 1 เหรียญ)',
+                active: true
+            }
+        ];
+
+        function getOrCreateDeviceId() {
+            let devId = localStorage.getItem(DEVICE_ID_KEY);
+            if (!devId) {
+                devId = `DEV-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+                try { localStorage.setItem(DEVICE_ID_KEY, devId); } catch (e) {}
+            }
+            return devId;
+        }
+
+        function getDeviceLabel() {
+            const ua = navigator.userAgent || '';
+            let platform = 'Browser';
+            if (/android/i.test(ua)) platform = 'Android';
+            else if (/iphone|ipad|ipod/i.test(ua)) platform = 'iOS';
+            else if (/mac/i.test(ua)) platform = 'macOS';
+            else if (/win/i.test(ua)) platform = 'Windows';
+            return `${platform} • Web`;
+        }
+
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function loadRememberedPhone() {
+            try {
+                const raw = localStorage.getItem(REMEMBERED_PHONE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveRememberedPhone(phone, nickname) {
+            try {
+                localStorage.setItem(REMEMBERED_PHONE_KEY, JSON.stringify({
+                    phone: phone || '',
+                    nickname: nickname || ''
+                }));
+            } catch (e) {}
+        }
+
+        function normalizePhone(raw) {
+            return String(raw || '').replace(/[^\d]/g, '');
+        }
+
+        function isValidPhone(phone) {
+            return /^0\d{8,9}$/.test(phone);
+        }
+
+        const currentDeviceId = getOrCreateDeviceId();
+        const saved = loadSavedData();
+        const remembered = loadRememberedPhone();
+
+        let carProducts = Array.isArray(saved?.carProducts) && saved.carProducts.length > 0
+            ? saved.carProducts.map((car, idx) => ({
+                ...car,
+                codes: Array.isArray(car.codes) ? car.codes : [],
+                image: (car.image && String(car.image).trim()) ? car.image : (DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG)
+            }))
+            : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+
+        let receivingAccounts = Array.isArray(saved?.receivingAccounts) && saved.receivingAccounts.length > 0
+            ? saved.receivingAccounts
+            : JSON.parse(JSON.stringify(DEFAULT_RECEIVING_ACCOUNTS));
+
+        let authorizedAdminDevices = Array.isArray(saved?.authorizedAdminDevices)
+            ? saved.authorizedAdminDevices.slice(0, MAX_ADMIN_DEVICES)
+            : [];
+
+        let customerWallets = Array.isArray(saved?.customerWallets) ? saved.customerWallets : [];
+
+        function normalizeTopupPackages(rawList) {
+            if (!Array.isArray(rawList) || rawList.length === 0) {
+                return [...DEFAULT_TOPUP_PACKAGES];
+            }
+            const parsed = [0, 1, 2, 3].map((idx) => {
+                const n = parseInt(rawList[idx], 10);
+                return !isNaN(n) && n > 0 ? n : DEFAULT_TOPUP_PACKAGES[idx];
+            });
+            return parsed;
+        }
+
+        const initialPhone = saved?.currentPhone || remembered?.phone || '';
+        const initialWallet = initialPhone
+            ? (customerWallets.find(w => w.phone === initialPhone) || {
+                phone: initialPhone,
+                nickname: remembered?.nickname || saved?.carBuyerName || '',
+                coins: 0
+            })
+            : null;
+
+        let state = {
+            currentView: 'store',
+            isAdminAuthenticated: false,
+            adminOnline: saved?.adminOnline !== undefined ? Boolean(saved.adminOnline) : true,
+            adminPassword: saved?.adminPassword !== undefined ? String(saved.adminPassword) : DEFAULT_ADMIN_PASSWORD,
+            topupPackages: normalizeTopupPackages(saved?.topupPackages),
+            selectedReceivingAccountId: saved?.selectedReceivingAccountId || (receivingAccounts.find(a => a.active)?.id || receivingAccounts[0]?.id || ''),
+            selectedCarId: carProducts[0]?.id || '',
+            cart: Array.isArray(saved?.cart) ? saved.cart : [],
+            discountCoins: 0,
+            currentPhone: initialWallet?.phone || '',
+            carBuyerName: initialWallet?.nickname || saved?.carBuyerName || remembered?.nickname || '',
+            editingAccountId: null,
+            editingAccountQrData: '',
+            topupRequests: Array.isArray(saved?.topupRequests) ? saved.topupRequests : [],
+            orders: Array.isArray(saved?.orders) ? saved.orders : []
+        };
+
+        let logoTapCount = 0;
+        let logoTapTimer = null;
+        let topupSlipData = null;
+        let topupSlipFileName = '';
+        let topupSlipHash = null;
+        let isApplyingCloudUpdate = false;
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJsSingleQuote(value) {
+            return String(value ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\n/g, '\\n')
+                .replace(/\r/g, '\\r');
+        }
+
+        function openSlipLightbox(imgSrc, title = 'ตรวจสอบสลิปโอนเงิน', subtitle = '') {
+            if (!imgSrc) {
+                showToast('ไม่มีรูปสลิปให้แสดง', 'info');
+                return;
+            }
+            const modal = document.getElementById('slip-lightbox-modal');
+            const imgEl = document.getElementById('slip-lightbox-img');
+            const titleEl = document.getElementById('slip-lightbox-title');
+            const subEl = document.getElementById('slip-lightbox-subtitle');
+            if (!modal || !imgEl) return;
+            imgEl.src = imgSrc;
+            if (titleEl) titleEl.textContent = title;
+            if (subEl) subEl.textContent = subtitle;
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSlipLightbox() {
+            const modal = document.getElementById('slip-lightbox-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function openSlipByRequestId(reqId) {
+            const req = state.topupRequests.find(r => r.id === reqId);
+            if (!req || !req.slipImage) {
+                showToast('ไม่พบรูปสลิปของรายการนี้', 'error');
+                return;
+            }
+            const sub = `รายการ #${req.id} • เบอร์ ${req.phone} • ขอเติม ${req.coins} เหรียญ (฿${req.amountBaht}) • สถานะ: ${req.status}`;
+            openSlipLightbox(req.slipImage, `สลิปเติมเหรียญ #${req.id}`, sub);
+        }
+
+        function getCurrentWallet() {
+            if (!state.currentPhone) return null;
+            let wallet = customerWallets.find(w => w.phone === state.currentPhone);
+            if (!wallet) {
+                wallet = {
+                    phone: state.currentPhone,
+                    nickname: state.carBuyerName || '',
+                    coins: 0
+                };
+                customerWallets.push(wallet);
+            }
+            return wallet;
+        }
+
+        function getOrCreateWalletByPhone(rawPhone, nickname = '') {
+            const clean = normalizePhone(rawPhone);
+            if (!isValidPhone(clean)) return null;
+            let wallet = customerWallets.find(w => w.phone === clean);
+            if (!wallet) {
+                wallet = {
+                    phone: clean,
+                    nickname: nickname || '',
+                    coins: 0
+                };
+                customerWallets.push(wallet);
+            } else if (nickname) {
+                wallet.nickname = nickname;
+            }
+            return wallet;
+        }
+
+        function ensurePhoneActive(phoneInputValue = '') {
+            const clean = normalizePhone(phoneInputValue || state.currentPhone);
+            if (!isValidPhone(clean)) return false;
+            state.currentPhone = clean;
+            const wallet = getOrCreateWalletByPhone(clean, state.carBuyerName || '');
+            saveRememberedPhone(clean, state.carBuyerName || wallet?.nickname || '');
+            return true;
+        }
+
+        window.buildCloudPayload = function() {
+            return {
+                carProducts,
+                receivingAccounts,
+                customerWallets,
+                topupRequests: state.topupRequests,
+                orders: state.orders,
+                adminOnline: state.adminOnline,
+                adminPassword: state.adminPassword,
+                topupPackages: normalizeTopupPackages(state.topupPackages),
+                authorizedAdminDevices: authorizedAdminDevices.slice(0, MAX_ADMIN_DEVICES)
+            };
+        };
+
+        function saveLocalCacheOnly() {
+            try {
+                if (state.currentPhone) {
+                    saveRememberedPhone(state.currentPhone, state.carBuyerName);
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    ...window.buildCloudPayload(),
+                    currentPhone: state.currentPhone || '',
+                    carBuyerName: state.carBuyerName || '',
+                    cart: state.cart,
+                    selectedReceivingAccountId: state.selectedReceivingAccountId
+                }));
+            } catch (e) {}
+        }
+
+        function persistData(syncCloud = true) {
+            saveLocalCacheOnly();
+            if (syncCloud && !isApplyingCloudUpdate && typeof window.pushStoreToFirebase === 'function') {
+                window.pushStoreToFirebase(window.buildCloudPayload());
+            }
+        }
+
+        window.applyCloudSnapshot = function(cloudData) {
+            if (!cloudData || typeof cloudData !== 'object') return;
+            isApplyingCloudUpdate = true;
+            try {
+                if (Array.isArray(cloudData.carProducts) && cloudData.carProducts.length > 0) {
+                    carProducts = cloudData.carProducts.map((car, idx) => ({
+                        ...car,
+                        codes: Array.isArray(car.codes) ? car.codes.filter(Boolean) : [],
+                        image: (car.image && String(car.image).trim()) ? car.image : (DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG)
+                    }));
+                    if (!carProducts.some(c => c.id === state.selectedCarId)) {
+                        state.selectedCarId = carProducts[0]?.id || '';
+                    }
+                }
+                if (Array.isArray(cloudData.receivingAccounts) && cloudData.receivingAccounts.length > 0) {
+                    receivingAccounts = cloudData.receivingAccounts;
+                }
+                if (Array.isArray(cloudData.customerWallets)) {
+                    customerWallets = cloudData.customerWallets;
+                    if (state.currentPhone) {
+                        const myW = customerWallets.find(w => w.phone === state.currentPhone);
+                        if (myW && myW.nickname && !state.carBuyerName) {
+                            state.carBuyerName = myW.nickname;
+                            const inp = document.getElementById('car-buyer-name');
+                            if (inp && document.activeElement !== inp) inp.value = myW.nickname;
+                        }
+                    }
+                }
+                if (Array.isArray(cloudData.topupRequests)) {
+                    state.topupRequests = cloudData.topupRequests;
+                }
+                if (Array.isArray(cloudData.orders)) {
+                    state.orders = cloudData.orders;
+                }
+                if (cloudData.adminOnline !== undefined) {
+                    state.adminOnline = Boolean(cloudData.adminOnline);
+                }
+                if (cloudData.adminPassword !== undefined && cloudData.adminPassword !== null) {
+                    state.adminPassword = String(cloudData.adminPassword);
+                    const pwInput = document.getElementById('admin-password-input');
+                    if (pwInput && document.activeElement !== pwInput) pwInput.value = state.adminPassword;
+                }
+                if (Array.isArray(cloudData.topupPackages)) {
+                    state.topupPackages = normalizeTopupPackages(cloudData.topupPackages);
+                    renderTopupPackagesGrid();
+                }
+                if (Array.isArray(cloudData.authorizedAdminDevices)) {
+                    authorizedAdminDevices = cloudData.authorizedAdminDevices.slice(0, MAX_ADMIN_DEVICES);
+                }
+
+                saveLocalCacheOnly();
+                updateAdminOnlineStatusUI();
+                updateCustomerAuthUI();
+                renderCarCodes();
+                updateCartAndSummary();
+                if (state.currentView === 'admin' && state.isAdminAuthenticated) renderAdminDashboard();
+                if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            } finally {
+                isApplyingCloudUpdate = false;
+            }
+        };
+
+        // ==========================================
+        // ADMIN ONLINE / OFFLINE STATUS
+        // ==========================================
+        function setAdminOnlineStatus(isOnline) {
+            state.adminOnline = Boolean(isOnline);
+            persistData(true);
+            updateAdminOnlineStatusUI();
+            showToast(
+                state.adminOnline
+                    ? 'ตั้งสถานะแอดมินเป็น "ออนไลน์" และซิงก์ให้ลูกค้าเห็นแล้ว'
+                    : 'ตั้งสถานะแอดมินเป็น "ออฟไลน์" และซิงก์ให้ลูกค้าเห็นแล้ว',
+                'info'
+            );
+        }
+
+        function updateAdminOnlineStatusUI() {
+            const pill = document.getElementById('admin-live-status-pill');
+            const dot = document.getElementById('admin-live-status-dot');
+            const text = document.getElementById('admin-live-status-text');
+            if (pill && dot && text) {
+                if (state.adminOnline) {
+                    pill.className = 'flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 whitespace-nowrap shrink-0';
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+                    text.className = 'text-[10px] sm:text-xs font-bold text-emerald-700 whitespace-nowrap';
+                    text.textContent = 'แอดมินออนไลน์';
+                } else {
+                    pill.className = 'flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 whitespace-nowrap shrink-0';
+                    dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+                    text.className = 'text-[10px] sm:text-xs font-bold text-rose-700 whitespace-nowrap';
+                    text.textContent = 'แอดมินออฟไลน์';
+                }
+            }
+
+            const btnOn = document.getElementById('btn-admin-status-online');
+            const btnOff = document.getElementById('btn-admin-status-offline');
+            if (btnOn && btnOff) {
+                btnOn.className = state.adminOnline
+                    ? 'px-2.5 py-1 rounded-lg bg-emerald-500 text-white shadow-sm transition'
+                    : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                btnOff.className = !state.adminOnline
+                    ? 'px-2.5 py-1 rounded-lg bg-rose-500 text-white shadow-sm transition'
+                    : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+        }
+
+        // ==========================================
+        // PHONE-ONLY CUSTOMER ACCESS & MEMORY
+        // ==========================================
+        function openCustomerAuthModal() {
+            const phoneInp = document.getElementById('cust-phone-input');
+            const nickInp = document.getElementById('cust-nickname-input');
+            if (phoneInp) phoneInp.value = state.currentPhone || remembered?.phone || '';
+            if (nickInp) nickInp.value = state.carBuyerName || remembered?.nickname || '';
+            document.getElementById('customer-auth-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => phoneInp && phoneInp.focus(), 80);
+        }
+
+        function closeCustomerAuthModal() {
+            document.getElementById('customer-auth-modal').classList.add('hidden');
+        }
+
+        function handleQuickPhoneSubmit(e) {
+            e.preventDefault();
+            const cleanPhone = normalizePhone(document.getElementById('cust-phone-input').value);
+            const nick = document.getElementById('cust-nickname-input').value.trim();
+
+            if (!isValidPhone(cleanPhone)) {
+                showToast('กรุณากรอกเบอร์โทรศัพท์ 9-10 หลัก (ขึ้นต้นด้วย 0)', 'error');
+                return;
+            }
+
+            state.currentPhone = cleanPhone;
+            const wallet = getOrCreateWalletByPhone(cleanPhone, nick);
+            if (nick) {
+                state.carBuyerName = nick;
+                document.getElementById('car-buyer-name').value = nick;
+            } else if (wallet?.nickname && !state.carBuyerName) {
+                state.carBuyerName = wallet.nickname;
+                document.getElementById('car-buyer-name').value = wallet.nickname;
+            }
+
+            saveRememberedPhone(cleanPhone, state.carBuyerName || wallet?.nickname || '');
+            persistData(true);
+            closeCustomerAuthModal();
+            updateCustomerAuthUI();
+            updateCartAndSummary();
+            showToast(`เข้าใช้งานเบอร์ ${escapeHtml(cleanPhone)} สำเร็จ (เหรียญคงเหลือ ${Number(wallet?.coins) || 0} เหรียญ)`, 'success');
+        }
+
+        function logoutCustomerAccount() {
+            state.currentPhone = '';
+            persistData(false);
+            updateCustomerAuthUI();
+            updateCartAndSummary();
+            if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            showToast('ออกจากเบอร์ปัจจุบันแล้ว (เบอร์เดิมยังถูกจดจำไว้ให้เลือกไว)', 'info');
+        }
+
+        function updateCustomerAuthUI() {
+            const wallet = getCurrentWallet();
+            const coins = wallet ? (Number(wallet.coins) || 0) : 0;
+            const coinBadge = document.getElementById('navbar-coin-balance');
+            if (coinBadge) coinBadge.textContent = coins.toLocaleString();
+
+            const statusLabel = document.getElementById('store-member-status-label');
+            const step1Tag = document.getElementById('step1-account-tag');
+            const sumContact = document.getElementById('summary-account-contact');
+            const sumCoins = document.getElementById('summary-coin-balance');
+
+            if (state.currentPhone) {
+                if (statusLabel) statusLabel.innerHTML = `เบอร์ที่ใช้งาน: <strong class="text-sky-900 font-mono">${escapeHtml(state.currentPhone)}</strong> • เหรียญ: <strong class="text-amber-600">${coins.toLocaleString()}</strong>`;
+                if (step1Tag) step1Tag.textContent = `เบอร์ ${state.currentPhone}`;
+                if (sumContact) sumContact.textContent = state.currentPhone;
+                if (sumCoins) sumCoins.textContent = `${coins.toLocaleString()} เหรียญ`;
+            } else {
+                const memPhone = remembered?.phone;
+                if (statusLabel) {
+                    statusLabel.innerHTML = memPhone
+                        ? `เบอร์ที่จดจำไว้: <strong class="text-sky-800 font-mono">${escapeHtml(memPhone)}</strong> (กด "ใส่เบอร์เข้าสั่งซื้อ" เพื่อยืนยัน)`
+                        : 'ยังไม่ได้ใส่เบอร์โทรศัพท์';
+                }
+                if (step1Tag) step1Tag.textContent = 'ยังไม่ได้ใส่เบอร์';
+                if (sumContact) sumContact.textContent = 'ยังไม่ระบุเบอร์';
+                if (sumCoins) sumCoins.textContent = '0 เหรียญ';
+            }
+        }
+
+        // ==========================================
+        // TOP-UP COINS MODAL & FLOW
+        // ==========================================
+        function renderTopupPackagesGrid() {
+            const grid = document.getElementById('topup-packages-grid');
+            if (!grid) return;
+            const pkgs = normalizeTopupPackages(state.topupPackages);
+            const currentVal = parseInt(document.getElementById('topup-amount-input')?.value, 10) || pkgs[2] || 100;
+            const activeIdx = pkgs.findIndex(p => p === currentVal);
+
+            grid.innerHTML = pkgs.map((coins, idx) => {
+                const isActive = idx === activeIdx;
+                return `
+                    <button type="button" onclick="selectTopupPackage(${coins})" class="topup-pkg-btn py-2.5 px-1.5 rounded-2xl border transition ${isActive
+                        ? 'bg-amber-100 border-amber-300 font-extrabold text-amber-900 shadow-sm'
+                        : 'bg-white hover:bg-amber-50 border-sky-200 font-bold text-slate-800'}">
+                        ${coins.toLocaleString()} เหรียญ<br>
+                        <span class="text-[10px] ${isActive ? 'text-amber-700' : 'text-slate-500'}">฿${coins.toLocaleString()}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openTopupModal() {
+            if (!state.currentPhone) {
+                if (remembered?.phone && isValidPhone(remembered.phone)) {
+                    ensurePhoneActive(remembered.phone);
+                } else {
+                    showToast('กรุณาใส่เบอร์โทรศัพท์ก่อนเติมเหรียญ', 'info');
+                    openCustomerAuthModal();
+                    return;
+                }
+            }
+
+            const wallet = getCurrentWallet();
+            document.getElementById('topup-phone-label').textContent = state.currentPhone;
+            document.getElementById('topup-current-coins-label').textContent = `${Number(wallet?.coins) || 0} เหรียญ`;
+
+            const activeAccs = receivingAccounts.filter(a => a.active);
+            const sel = document.getElementById('topup-account-select');
+            if (activeAccs.length > 0) {
+                sel.innerHTML = activeAccs.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.bankName)} - ${escapeHtml(a.accountNumber)}</option>`).join('');
+                state.selectedReceivingAccountId = activeAccs[0].id;
+            } else {
+                sel.innerHTML = `<option value="">ไม่มีบัญชีที่เปิดใช้งาน</option>`;
+            }
+
+            topupSlipData = null;
+            topupSlipFileName = '';
+            topupSlipHash = null;
+            const slipInput = document.getElementById('topup-slip-input');
+            if (slipInput) slipInput.value = '';
+            document.getElementById('topup-slip-filename').textContent = 'ยังไม่ได้เลือกไฟล์สลิป';
+            document.getElementById('topup-slip-preview').classList.add('hidden');
+            document.getElementById('topup-slip-preview').src = '';
+            const zoomBtn = document.getElementById('topup-slip-zoom-btn');
+            if (zoomBtn) zoomBtn.classList.add('hidden');
+            renderTopupPackagesGrid();
+            onSelectTopupAccount();
+            onTopupAmountChange();
+            document.getElementById('topup-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeTopupModal() {
+            document.getElementById('topup-modal').classList.add('hidden');
+        }
+
+        function selectTopupPackage(coins) {
+            document.getElementById('topup-amount-input').value = coins;
+            onTopupAmountChange();
+        }
+
+        function onTopupAmountChange() {
+            const val = Math.max(1, parseInt(document.getElementById('topup-amount-input').value, 10) || 0);
+            document.getElementById('topup-pay-amount').textContent = `฿${val.toLocaleString()} (${val.toLocaleString()} เหรียญ)`;
+            renderTopupPackagesGrid();
+            onSelectTopupAccount();
+        }
+
+        function onSelectTopupAccount() {
+            const selId = document.getElementById('topup-account-select').value;
+            const acc = receivingAccounts.find(a => a.id === selId) || receivingAccounts.find(a => a.active);
+            const amt = Math.max(1, parseInt(document.getElementById('topup-amount-input').value, 10) || 0);
+            if (!acc) return;
+
+            document.getElementById('topup-bank-label').textContent = acc.bankName;
+            document.getElementById('topup-account-number').textContent = acc.accountNumber;
+            document.getElementById('topup-account-holder').textContent = `ชื่อบัญชี: ${acc.accountHolder}`;
+
+            const qrEl = document.getElementById('topup-qr-img');
+            if (acc.qrImage && acc.qrImage.trim()) {
+                qrEl.src = acc.qrImage.trim();
+            } else {
+                const payload = `CARCODES24H-COIN|${acc.accountNumber}|${amt}THB|${state.currentPhone}`;
+                qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(payload)}`;
+            }
+        }
+
+        function computeSimpleSlipSignature(file, dataUrl) {
+            const str = `${file.name || 'slip'}|${file.size || 0}|${file.lastModified || 0}|${String(dataUrl || '').slice(0, 120)}|${String(dataUrl || '').length}`;
+            let h1 = 0x811c9dc5;
+            let h2 = 0x01000193;
+            for (let i = 0; i < str.length; i++) {
+                const code = str.charCodeAt(i);
+                h1 ^= code;
+                h1 = Math.imul(h1, 0x01000193);
+                h2 ^= code;
+                h2 = Math.imul(h2, 0x85ebca6b);
+            }
+            return `${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}_${file.size || 0}`;
+        }
+
+        function handleTopupSlipUpload(event) {
+            const inputEl = event?.target || document.getElementById('topup-slip-input');
+            const file = inputEl && inputEl.files && inputEl.files.length > 0 ? inputEl.files[0] : null;
+            if (!file) return;
+
+            if (file.type && !file.type.startsWith('image/')) {
+                showToast('กรุณาเลือกไฟล์รูปภาพสลิป (JPG, PNG, WEBP)', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const resultData = e.target && e.target.result ? String(e.target.result) : '';
+                if (!resultData) {
+                    showToast('ไม่สามารถอ่านไฟล์สลิปได้ กรุณาลองใหม่', 'error');
+                    return;
+                }
+
+                const sig = computeSimpleSlipSignature(file, resultData);
+                if (state.topupRequests.some(r => r.slipHash === sig)) {
+                    showToast('สลิปนี้ถูกส่งเข้าระบบแล้ว กรุณาใช้สลิปใหม่', 'error');
+                    if (inputEl) inputEl.value = '';
+                    return;
+                }
+
+                topupSlipData = resultData;
+                topupSlipFileName = file.name || 'slip.jpg';
+                topupSlipHash = sig;
+
+                const nameEl = document.getElementById('topup-slip-filename');
+                if (nameEl) nameEl.textContent = topupSlipFileName;
+
+                const prev = document.getElementById('topup-slip-preview');
+                if (prev) {
+                    prev.src = topupSlipData;
+                    prev.classList.remove('hidden');
+                }
+                const zoomBtn = document.getElementById('topup-slip-zoom-btn');
+                if (zoomBtn) zoomBtn.classList.remove('hidden');
+                showToast('แนบสลิปเติมเหรียญเรียบร้อยแล้ว', 'success');
+            };
+            reader.onerror = function() {
+                showToast('เกิดข้อผิดพลาดในการเปิดไฟล์สลิป', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function submitTopupRequest() {
+            if (!ensurePhoneActive()) {
+                closeTopupModal();
+                openCustomerAuthModal();
+                return;
+            }
+
+            const amountBaht = Math.max(1, parseInt(document.getElementById('topup-amount-input').value, 10) || 0);
+            if (amountBaht < 10) {
+                showToast('กรุณากรอกยอดเติมเหรียญอย่างน้อย 10 บาท', 'error');
+                return;
+            }
+
+            if (!topupSlipData || !topupSlipHash) {
+                showToast('กรุณาแนบสลิปโอนเงินเติมเหรียญก่อนส่งคำขอ', 'error');
+                return;
+            }
+
+            const selId = document.getElementById('topup-account-select').value;
+            const acc = receivingAccounts.find(a => a.id === selId) || receivingAccounts.find(a => a.active);
+            const accountLabel = acc ? `${acc.bankName} (${acc.accountNumber})` : 'บัญชีรับเงินของร้าน';
+
+            const reqObj = {
+                id: 'TOP-' + Math.floor(1000 + Math.random() * 9000),
+                phone: state.currentPhone,
+                nickname: state.carBuyerName || '',
+                coins: amountBaht,
+                amountBaht,
+                accountLabel,
+                slipImage: topupSlipData,
+                slipFileName: topupSlipFileName,
+                slipHash: topupSlipHash,
+                adminNote: '',
+                status: 'รอแอดมินอนุมัติเหรียญ',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+            };
+
+            state.topupRequests.unshift(reqObj);
+            persistData(true);
+            closeTopupModal();
+            updateCustomerAuthUI();
+            if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            if (state.currentView === 'admin' && state.isAdminAuthenticated) renderAdminDashboard();
+            showToast(`ส่งคำขอเติม ${amountBaht} เหรียญแล้ว รอแอดมินอนุมัติเหรียญ`, 'success');
+        }
+
+        // ==========================================
+        // STOREFRONT & CART REDEMPTION WITH COINS
+        // ==========================================
+        function renderCarCodes() {
+            const grid = document.getElementById('car-codes-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            carProducts.forEach((car, idx) => {
+                const isSelected = car.id === state.selectedCarId;
+                const codesList = Array.isArray(car.codes) ? car.codes : [];
+                const stockCount = codesList.length;
+                const outOfStock = stockCount === 0;
+                const inCartItem = state.cart.find(c => c.carId === car.id);
+                const inCartQty = inCartItem ? inCartItem.qty : 0;
+                const canAddMore = !outOfStock && inCartQty < stockCount;
+                const fallbackImg = DEFAULT_PRODUCTS.find(d => d.id === car.id)?.image || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG;
+                const carImageSrc = (car.image && String(car.image).trim()) ? car.image : fallbackImg;
+
+                const card = document.createElement('div');
+                card.onclick = () => {
+                    state.selectedCarId = car.id;
+                    renderCarCodes();
+                    updateCartAndSummary();
+                };
+                card.className = `cursor-pointer rounded-3xl overflow-hidden border transition flex flex-col justify-between ${isSelected ? 'car-card-selected' : 'border-sky-100 bg-white/90 hover:border-sky-300 shadow-sm'}`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="relative aspect-video bg-sky-50 overflow-hidden">
+                            <img src="${escapeHtml(carImageSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}'" alt="${escapeHtml(car.name)}" class="w-full h-full object-cover transition duration-300 hover:scale-105">
+                            ${car.badge ? `<span class="absolute top-2.5 left-2.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-400 text-slate-900 shadow-sm">${escapeHtml(car.badge)}</span>` : ''}
+                            <span class="absolute bottom-2 right-2 text-[11px] font-bold px-2 py-0.5 rounded-lg ${outOfStock ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-white/90 text-emerald-700 border border-emerald-200'}">
+                                ${outOfStock ? 'สินค้าหมด' : `คงเหลือ ${stockCount} โค้ด`}
+                            </span>
+                        </div>
+                        <div class="p-4 pb-2">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base line-clamp-1">${escapeHtml(car.name)}</h3>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(car.desc || 'ใช้เหรียญในบัญชีแลกรับโค้ดรถได้ทันที')}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 pb-4 pt-3 flex items-center justify-between gap-2 border-t border-sky-100 mt-2" onclick="event.stopPropagation()">
+                        <div>
+                            <span class="text-[11px] text-amber-700/85 block">ใช้เหรียญแลก</span>
+                            <span class="text-lg font-extrabold text-amber-500 flex items-center gap-1"><i data-lucide="coins" class="w-4 h-4"></i> ${Number(car.price) || 0}</span>
+                        </div>
+                        <button onclick="addToCart('${escapeJsSingleQuote(car.id)}')" ${!canAddMore ? 'disabled' : ''} class="px-3.5 py-2 rounded-2xl text-xs font-bold transition flex items-center gap-1.5 ${canAddMore ? 'bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                            <span>${outOfStock ? 'หมดสต็อก' : (inCartQty > 0 ? `เพิ่มอีก (${inCartQty})` : 'เพิ่มลงตะกร้า')}</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function addToCart(carId) {
+            state.selectedCarId = carId;
+            const car = carProducts.find(c => c.id === carId);
+            const stockLen = Array.isArray(car?.codes) ? car.codes.length : 0;
+            if (!car || stockLen === 0) {
+                showToast('โค้ดรถรุ่นนี้หมดสต็อกแล้ว', 'error');
+                return;
+            }
+            const existing = state.cart.find(item => item.carId === carId);
+            const curQty = existing ? existing.qty : 0;
+            if (curQty + 1 > stockLen) {
+                showToast(`เพิ่มได้สูงสุดตามสต็อกที่มี (${stockLen} โค้ด)`, 'error');
+                return;
+            }
+            if (existing) existing.qty += 1;
+            else state.cart.push({ carId, qty: 1 });
+
+            persistData(false);
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast(`เพิ่ม "${escapeHtml(car.name)}" ลงตะกร้าแล้ว`, 'success');
+        }
+
+        function updateCartQty(carId, delta) {
+            const car = carProducts.find(c => c.id === carId);
+            const existing = state.cart.find(item => item.carId === carId);
+            const stockLen = Array.isArray(car?.codes) ? car.codes.length : 0;
+            if (!existing || !car) return;
+
+            const nextQty = existing.qty + delta;
+            if (nextQty <= 0) {
+                removeFromCart(carId);
+                return;
+            }
+            if (nextQty > stockLen) {
+                showToast(`สต็อกรุ่นนี้มีเพียง ${stockLen} โค้ด`, 'error');
+                return;
+            }
+            existing.qty = nextQty;
+            persistData(false);
+            renderCarCodes();
+            updateCartAndSummary();
+        }
+
+        function removeFromCart(carId) {
+            state.cart = state.cart.filter(item => item.carId !== carId);
+            persistData(false);
+            renderCarCodes();
+            updateCartAndSummary();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            state.discountCoins = 0;
+            document.getElementById('promo-input').value = '';
+            persistData(false);
+            renderCarCodes();
+            updateCartAndSummary();
+        }
+
+        function getCartBreakdown() {
+            const detailedItems = state.cart.map(item => {
+                const car = carProducts.find(c => c.id === item.carId);
+                if (!car) return null;
+                const avail = Array.isArray(car.codes) ? car.codes.length : 0;
+                const validQty = Math.min(item.qty, avail);
+                if (validQty <= 0) return null;
+                return { car, qty: validQty, lineTotal: car.price * validQty };
+            }).filter(Boolean);
+
+            const totalQty = detailedItems.reduce((s, d) => s + d.qty, 0);
+            const subtotal = detailedItems.reduce((s, d) => s + d.lineTotal, 0);
+            const appliedDiscount = subtotal > 0 ? Math.min(state.discountCoins, subtotal) : 0;
+            const netTotal = Math.max(0, subtotal - appliedDiscount);
+            return { detailedItems, totalQty, subtotal, appliedDiscount, netTotal };
+        }
+
+        function applyPromo() {
+            const { subtotal } = getCartBreakdown();
+            if (subtotal <= 0) {
+                showToast('กรุณาเพิ่มสินค้าลงตะกร้าก่อนใช้โค้ดส่วนลด', 'error');
+                return;
+            }
+            const code = document.getElementById('promo-input').value.trim().toUpperCase();
+            if (code === 'CAR24' || code === 'ROBUX24') {
+                state.discountCoins = 10;
+                showToast('ใช้โค้ดส่วนลดสำเร็จ! ลดเพิ่ม 10 เหรียญ', 'success');
+            } else {
+                state.discountCoins = 0;
+                showToast('โค้ดส่วนลดไม่ถูกต้อง (ลองใช้ CAR24 หรือ ROBUX24)', 'error');
+            }
+            updateCartAndSummary();
+        }
+
+        function updateCartAndSummary() {
+            const { detailedItems, totalQty, subtotal, appliedDiscount, netTotal } = getCartBreakdown();
+            document.getElementById('navbar-cart-badge').textContent = totalQty;
+            document.getElementById('summary-item-count').textContent = `${totalQty} คัน`;
+            document.getElementById('summary-user').textContent = state.carBuyerName || 'ยังไม่ระบุ';
+
+            const previewCar = carProducts.find(c => c.id === state.selectedCarId) || (detailedItems[0]?.car) || carProducts[0];
+            if (previewCar) {
+                const imgEl = document.getElementById('summary-car-img');
+                imgEl.src = previewCar.image || DEFAULT_CAR_IMG;
+                document.getElementById('summary-preview-label').textContent = previewCar.name;
+                const stockLen = Array.isArray(previewCar.codes) ? previewCar.codes.length : 0;
+                const pill = document.getElementById('summary-stock-pill');
+                pill.textContent = stockLen > 0 ? `พร้อมส่ง ${stockLen} โค้ด` : 'หมดสต็อก';
+            }
+
+            const container = document.getElementById('cart-items-container');
+            const drawerContainer = document.getElementById('drawer-cart-items');
+
+            if (detailedItems.length === 0) {
+                const emptyHtml = `<div class="text-center py-6 bg-white/75 border border-dashed border-sky-200 rounded-2xl text-xs text-slate-500">ตะกร้ายังว่างอยู่ กด "เพิ่มลงตะกร้า" เพื่อแลกโค้ดรถ</div>`;
+                container.innerHTML = emptyHtml;
+                drawerContainer.innerHTML = emptyHtml;
+            } else {
+                container.innerHTML = detailedItems.map(({ car, qty, lineTotal }) => `
+                    <div class="bg-white border border-sky-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate">${escapeHtml(car.name)}</div>
+                            <div class="text-[11px] text-amber-600 font-semibold">${Number(car.price) || 0} x ${qty} = ${lineTotal} เหรียญ</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="updateCartQty('${escapeJsSingleQuote(car.id)}', -1)" class="w-6 h-6 rounded-lg bg-sky-100 hover:bg-sky-200 text-slate-800 font-bold">-</button>
+                            <span class="w-5 text-center font-bold text-slate-800">${qty}</span>
+                            <button onclick="updateCartQty('${escapeJsSingleQuote(car.id)}', 1)" class="w-6 h-6 rounded-lg bg-sky-100 hover:bg-sky-200 text-slate-800 font-bold">+</button>
+                            <button onclick="removeFromCart('${escapeJsSingleQuote(car.id)}')" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+
+                drawerContainer.innerHTML = detailedItems.map(({ car, qty, lineTotal }) => `
+                    <div class="bg-white border border-sky-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate">${escapeHtml(car.name)}</div>
+                            <div class="text-amber-600 font-semibold mt-0.5">${lineTotal} เหรียญ (${qty} คัน)</div>
+                        </div>
+                        <button onclick="removeFromCart('${escapeJsSingleQuote(car.id)}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('summary-subtotal').textContent = `${subtotal} เหรียญ`;
+            document.getElementById('summary-price').textContent = `${netTotal} เหรียญ`;
+            document.getElementById('drawer-subtotal').textContent = `${subtotal} เหรียญ`;
+            document.getElementById('drawer-total').textContent = `${netTotal} เหรียญ`;
+
+            const sumDiscRow = document.getElementById('summary-discount-row');
+            const drwDiscRow = document.getElementById('drawer-discount-row');
+            if (appliedDiscount > 0) {
+                sumDiscRow.classList.remove('hidden');
+                drwDiscRow.classList.remove('hidden');
+                document.getElementById('summary-discount-val').textContent = `-${appliedDiscount} เหรียญ`;
+                document.getElementById('drawer-discount-val').textContent = `-${appliedDiscount} เหรียญ`;
+            } else {
+                sumDiscRow.classList.add('hidden');
+                drwDiscRow.classList.add('hidden');
+            }
+
+            const checkoutBtn = document.getElementById('checkout-btn');
+            checkoutBtn.disabled = detailedItems.length === 0;
+            checkoutBtn.classList.toggle('opacity-50', detailedItems.length === 0);
+            checkoutBtn.classList.toggle('cursor-not-allowed', detailedItems.length === 0);
+            lucide.createIcons();
+        }
+
+        function redeemCartWithCoins() {
+            if (!state.currentPhone) {
+                if (remembered?.phone && isValidPhone(remembered.phone)) {
+                    ensurePhoneActive(remembered.phone);
+                } else {
+                    showToast('กรุณาใส่เบอร์โทรศัพท์ก่อนแลกโค้ดรถ', 'info');
+                    openCustomerAuthModal();
+                    return;
+                }
+            }
+
+            const { detailedItems, netTotal } = getCartBreakdown();
+            if (detailedItems.length === 0) {
+                showToast('กรุณาเพิ่มโค้ดรถลงตะกร้าก่อน', 'error');
+                return;
+            }
+
+            const wallet = getCurrentWallet();
+            const currentCoins = Number(wallet?.coins) || 0;
+            if (currentCoins < netTotal) {
+                showToast(`เหรียญไม่พอ (มี ${currentCoins} เหรียญ ต้องการ ${netTotal} เหรียญ) กด "เติมเหรียญ" ได้เลย`, 'error');
+                return;
+            }
+
+            const deliveredCodes = [];
+            const deliveredCodeItems = [];
+            for (const item of detailedItems) {
+                const car = carProducts.find(c => c.id === item.car.id);
+                if (!car || !Array.isArray(car.codes) || car.codes.length < item.qty) {
+                    showToast(`สต็อกโค้ดรุ่น "${escapeHtml(item.car.name)}" ไม่เพียงพอ`, 'error');
+                    return;
+                }
+                for (let i = 0; i < item.qty; i++) {
+                    const poppedCode = car.codes.shift();
+                    deliveredCodes.push(poppedCode);
+                    deliveredCodeItems.push({
+                        carName: car.name,
+                        code: poppedCode
+                    });
+                }
+            }
+
+            wallet.coins = currentCoins - netTotal;
+            if (state.carBuyerName) wallet.nickname = state.carBuyerName;
+            saveRememberedPhone(state.currentPhone, state.carBuyerName);
+
+            const orderObj = {
+                id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+                phone: state.currentPhone,
+                nickname: state.carBuyerName || 'ไม่ระบุชื่อเล่น',
+                itemsSummary: detailedItems.map(d => `${d.car.name} x${d.qty}`).join(', '),
+                coinsUsed: netTotal,
+                deliveredCodes,
+                deliveredCodeItems,
+                status: 'รับโค้ดทันทีแล้ว',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+            };
+
+            state.orders.unshift(orderObj);
+            state.cart = [];
+            state.discountCoins = 0;
+            document.getElementById('promo-input').value = '';
+
+            persistData(true);
+            updateCustomerAuthUI();
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast(`แลกโค้ดรถสำเร็จ! ใช้ไป ${netTotal} เหรียญ`, 'success');
+            switchView('customer-orders');
+        }
+
+        function openCartDrawer() {
+            updateCartAndSummary();
+            document.getElementById('cart-drawer').classList.remove('hidden');
+        }
+
+        function closeCartDrawer() {
+            document.getElementById('cart-drawer').classList.add('hidden');
+        }
+
+        // ==========================================
+        // CUSTOMER ORDERS & TOP-UP HISTORY PAGE
+        // ==========================================
+        function renderCustomerOrdersPage() {
+            const guestBox = document.getElementById('cust-orders-guest-box');
+            const mainArea = document.getElementById('cust-orders-logged-in-area');
+            const logoutBtn = document.getElementById('cust-page-logout-btn');
+            const subtitle = document.getElementById('cust-orders-subtitle');
+
+            if (!state.currentPhone) {
+                guestBox.classList.remove('hidden');
+                mainArea.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                subtitle.textContent = 'กรุณาใส่เบอร์โทรศัพท์เพื่อเช็คออเดอร์และเหรียญของคุณ';
+                lucide.createIcons();
+                return;
+            }
+
+            guestBox.classList.add('hidden');
+            mainArea.classList.remove('hidden');
+            logoutBtn.classList.remove('hidden');
+            subtitle.textContent = `แสดงข้อมูลของเบอร์ ${state.currentPhone}`;
+            document.getElementById('cust-active-account-label').textContent = state.currentPhone;
+
+            const wallet = getCurrentWallet();
+            const myTopups = state.topupRequests.filter(r => r.phone === state.currentPhone);
+            const myOrders = state.orders.filter(o => o.phone === state.currentPhone);
+            const totalCodes = myOrders.reduce((s, o) => s + (Array.isArray(o.deliveredCodes) ? o.deliveredCodes.length : 0), 0);
+
+            document.getElementById('cust-stat-coins').textContent = `${Number(wallet?.coins) || 0} เหรียญ`;
+            document.getElementById('cust-stat-topups').textContent = `${myTopups.length} รายการ`;
+            document.getElementById('cust-stat-orders').textContent = `${myOrders.length} รายการ`;
+            document.getElementById('cust-stat-codes').textContent = `${totalCodes} โค้ด`;
+
+            const topupListEl = document.getElementById('customer-topup-history-list');
+            if (myTopups.length === 0) {
+                topupListEl.innerHTML = `<div class="text-xs text-slate-500 bg-white/80 rounded-2xl p-4 text-center border border-sky-100">ยังไม่มีประวัติการเติมเหรียญ</div>`;
+            } else {
+                topupListEl.innerHTML = myTopups.map(t => {
+                    const isApproved = t.status === 'อนุมัติแล้ว';
+                    const isRejected = t.status === 'ยกเลิก / ปฏิเสธ' || t.status === 'ปฏิเสธ';
+                    const badgeClass = isApproved
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : (isRejected ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+                    const finalCoinsText = isApproved && t.approvedCoins !== undefined
+                        ? ` • ได้รับจริง ${Number(t.approvedCoins) || 0} เหรียญ`
+                        : '';
+                    return `
+                        <div class="bg-white border border-sky-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-start gap-3 min-w-0">
+                                    ${t.slipImage ? `<img src="${escapeHtml(t.slipImage)}" onclick="openSlipByRequestId('${escapeJsSingleQuote(t.id)}')" alt="Slip" title="กดเพื่อดูสลิปขนาดใหญ่" class="w-14 h-16 rounded-xl object-cover border border-sky-200 shrink-0 cursor-zoom-in">` : ''}
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-800">#${escapeHtml(t.id)} • ขอเติม ${Number(t.coins) || 0} เหรียญ (฿${Number(t.amountBaht) || 0})${escapeHtml(finalCoinsText)}</div>
+                                        <div class="text-[11px] text-slate-500">${escapeHtml(t.accountLabel)} • ${escapeHtml(t.time)}</div>
+                                        ${t.slipImage ? `<button type="button" onclick="openSlipByRequestId('${escapeJsSingleQuote(t.id)}')" class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline"><i data-lucide="maximize-2" class="w-3 h-3"></i> เช็คสลิปที่แนบ (ดูรูปใหญ่)</button>` : ''}
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full font-bold text-[11px] shrink-0 ${badgeClass}">${escapeHtml(t.status)}</span>
+                            </div>
+                            ${t.adminNote ? `<div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>หมายเหตุจากแอดมิน:</strong> ${escapeHtml(t.adminNote)}</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const ordersListEl = document.getElementById('customer-orders-cards-list');
+            if (myOrders.length === 0) {
+                ordersListEl.innerHTML = `<div class="text-xs text-slate-500 bg-white/80 rounded-2xl p-4 text-center border border-sky-100">ยังไม่มีประวัติการแลกโค้ดรถ</div>`;
+            } else {
+                ordersListEl.innerHTML = myOrders.map(o => {
+                    const rawItems = Array.isArray(o.deliveredCodeItems) && o.deliveredCodeItems.length > 0
+                        ? o.deliveredCodeItems
+                        : (Array.isArray(o.deliveredCodes) ? o.deliveredCodes.map(c => ({ carName: o.itemsSummary || 'โค้ดรถ', code: c })) : []);
+
+                    const groupedByCar = [];
+                    rawItems.forEach(entry => {
+                        const modelTitle = entry.carName || 'โค้ดรถ';
+                        let group = groupedByCar.find(g => g.carName === modelTitle);
+                        if (!group) {
+                            group = { carName: modelTitle, codes: [] };
+                            groupedByCar.push(group);
+                        }
+                        if (entry.code) group.codes.push(entry.code);
+                    });
+
+                    return `
+                        <div class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3 text-xs">
+                            <div class="flex items-center justify-between gap-2 border-b border-sky-100 pb-2 flex-wrap">
+                                <div>
+                                    <span class="font-mono font-extrabold text-sky-700">#${escapeHtml(o.id)}</span>
+                                    <span class="text-slate-500"> • ${escapeHtml(o.time)} • ชื่อเล่น: <strong class="text-slate-800">${escapeHtml(o.nickname || '-')}</strong></span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-amber-600">ใช้ ${Number(o.coinsUsed) || 0} เหรียญ</span>
+                                    <span class="px-2.5 py-0.5 rounded-full font-bold text-[11px] bg-emerald-100 text-emerald-800">${escapeHtml(o.status || 'รับโค้ดทันทีแล้ว')}</span>
+                                </div>
+                            </div>
+                            <div class="font-semibold text-slate-800">${escapeHtml(o.itemsSummary)}</div>
+                            <div class="space-y-2.5">
+                                ${groupedByCar.map(group => `
+                                    <div class="bg-sky-50/80 border border-sky-200 rounded-2xl p-3 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">
+                                                <i data-lucide="car" class="w-3.5 h-3.5 text-sky-500"></i> รุ่น: ${escapeHtml(group.carName)}
+                                            </span>
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200">${group.codes.length} โค้ด</span>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            ${group.codes.map(c => `
+                                                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-sky-200">
+                                                    <code class="font-mono font-extrabold text-emerald-700 select-all">${escapeHtml(c)}</code>
+                                                    <button onclick="copyText('${escapeJsSingleQuote(c)}')" class="px-2 py-1 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-900 font-bold text-[11px]">คัดลอก</button>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // ADMIN PANEL & PASSWORD (DEFAULT 123)
+        // ==========================================
+        function handleLogoSecretTap() {
+            if (state.currentView === 'admin') {
+                switchView('store');
+                return;
+            }
+            logoTapCount++;
+            clearTimeout(logoTapTimer);
+            if (logoTapCount >= 5) {
+                logoTapCount = 0;
+                clearTimeout(logoTapTimer);
+                triggerAdminAccessPrompt();
+            } else {
+                logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 3000);
+            }
+        }
+
+        function triggerAdminAccessPrompt() {
+            if (state.isAdminAuthenticated && authorizedAdminDevices.some(d => d.deviceId === currentDeviceId)) {
+                enterAdminPanel();
+                return;
+            }
+            const warn = document.getElementById('admin-login-device-warning');
+            const registered = authorizedAdminDevices.some(d => d.deviceId === currentDeviceId);
+            if (!registered && authorizedAdminDevices.length >= MAX_ADMIN_DEVICES) {
+                warn.classList.remove('hidden');
+            } else {
+                warn.classList.add('hidden');
+            }
+            const passInput = document.getElementById('admin-login-pass');
+            passInput.value = '';
+            passInput.placeholder = 'กรอกรหัสผ่านแอดมิน (เริ่มต้น: 123)';
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            setTimeout(() => passInput.focus(), 80);
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        function verifyAdminLogin() {
+            const inputPass = document.getElementById('admin-login-pass').value.trim();
+            const activePassword = state.adminPassword !== undefined && state.adminPassword !== null && String(state.adminPassword).trim() !== ''
+                ? String(state.adminPassword).trim()
+                : DEFAULT_ADMIN_PASSWORD;
+
+            if (inputPass !== activePassword && inputPass !== DEFAULT_ADMIN_PASSWORD) {
+                showToast('รหัสผ่านแอดมินไม่ถูกต้อง (รหัสเริ่มต้นคือ 123)', 'error');
+                return;
+            }
+
+            if (inputPass === DEFAULT_ADMIN_PASSWORD && activePassword !== DEFAULT_ADMIN_PASSWORD) {
+                state.adminPassword = DEFAULT_ADMIN_PASSWORD;
+            }
+
+            const idx = authorizedAdminDevices.findIndex(d => d.deviceId === currentDeviceId);
+            if (idx !== -1) {
+                authorizedAdminDevices[idx].lastActive = new Date().toLocaleString('th-TH');
+            } else {
+                if (authorizedAdminDevices.length >= MAX_ADMIN_DEVICES) {
+                    authorizedAdminDevices = authorizedAdminDevices.slice(-(MAX_ADMIN_DEVICES - 1));
+                }
+                authorizedAdminDevices.push({
+                    deviceId: currentDeviceId,
+                    label: getDeviceLabel(),
+                    lastActive: new Date().toLocaleString('th-TH')
+                });
+            }
+
+            state.isAdminAuthenticated = true;
+            persistData(true);
+            closeAdminLoginModal();
+            enterAdminPanel();
+            showToast('เข้าสู่ระบบหลังบ้านแอดมินสำเร็จแล้ว', 'success');
+        }
+
+        function enterAdminPanel() {
+            state.currentView = 'admin';
+            document.getElementById('store-view').classList.add('hidden');
+            document.getElementById('customer-orders-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            document.getElementById('admin-exit-btn').classList.remove('hidden');
+            document.getElementById('admin-password-input').value = state.adminPassword;
+            updateAdminOnlineStatusUI();
+            renderAdminDashboard();
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function logoutCurrentAdminDevice() {
+            authorizedAdminDevices = authorizedAdminDevices.filter(d => d.deviceId !== currentDeviceId);
+            state.isAdminAuthenticated = false;
+            persistData(true);
+            switchView('store');
+            showToast('ล้างสิทธิ์เครื่องนี้เรียบร้อยแล้ว', 'info');
+        }
+
+        function switchView(view) {
+            if (view === 'admin') {
+                triggerAdminAccessPrompt();
+                return;
+            }
+            document.getElementById('store-view').classList.add('hidden');
+            document.getElementById('customer-orders-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+
+            if (view === 'customer-orders') {
+                state.currentView = 'customer-orders';
+                document.getElementById('customer-orders-view').classList.remove('hidden');
+                document.getElementById('admin-exit-btn').classList.remove('hidden');
+                renderCustomerOrdersPage();
+            } else {
+                state.currentView = 'store';
+                document.getElementById('admin-exit-btn').classList.add('hidden');
+                document.getElementById('store-view').classList.remove('hidden');
+                renderCarCodes();
+                updateCartAndSummary();
+            }
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function syncCurrentPhoneCoinsPreview() {
+            const clean = normalizePhone(document.getElementById('adjust-coin-phone')?.value || '');
+            const infoEl = document.getElementById('adjust-coin-current-info');
+            if (!infoEl) return;
+            if (!clean) {
+                infoEl.textContent = 'กรอกหรือเลือกเบอร์ลูกค้าเพื่อดูเหรียญคงเหลือปัจจุบัน';
+                return;
+            }
+            const w = customerWallets.find(item => item.phone === clean);
+            if (!w) {
+                infoEl.textContent = `เบอร์ ${clean} ยังไม่มีกระเป๋าเหรียญ (ระบบจะสร้างกระเป๋าเหรียญให้อัตโนมัติเมื่อบันทึก)`;
+            } else {
+                infoEl.textContent = `เบอร์ ${clean} ${w.nickname ? `(${w.nickname})` : ''} • เหรียญคงเหลือปัจจุบัน: ${Number(w.coins) || 0} เหรียญ`;
+            }
+        }
+
+        function adminAdjustCustomerCoins() {
+            const cleanPhone = normalizePhone(document.getElementById('adjust-coin-phone').value);
+            const mode = document.getElementById('adjust-coin-mode').value;
+            const amount = Math.max(0, parseInt(document.getElementById('adjust-coin-amount').value, 10) || 0);
+            const note = document.getElementById('adjust-coin-note').value.trim();
+
+            if (!isValidPhone(cleanPhone)) {
+                showToast('กรุณากรอกเบอร์โทรศัพท์ลูกค้า 9-10 หลักให้ถูกต้อง', 'error');
+                return;
+            }
+
+            const wallet = getOrCreateWalletByPhone(cleanPhone);
+            const prevCoins = Number(wallet.coins) || 0;
+            let nextCoins = prevCoins;
+            let actionSummary = '';
+
+            if (mode === 'add') {
+                nextCoins = prevCoins + amount;
+                actionSummary = `+${amount} เหรียญ`;
+            } else if (mode === 'sub') {
+                nextCoins = Math.max(0, prevCoins - amount);
+                actionSummary = `-${amount} เหรียญ`;
+            } else {
+                nextCoins = amount;
+                actionSummary = `ตั้งเป็น ${amount} เหรียญ`;
+            }
+
+            wallet.coins = nextCoins;
+
+            state.topupRequests.unshift({
+                id: 'ADJ-' + Math.floor(1000 + Math.random() * 9000),
+                phone: cleanPhone,
+                nickname: wallet.nickname || '',
+                coins: nextCoins - prevCoins,
+                approvedCoins: nextCoins,
+                amountBaht: 0,
+                accountLabel: `แอดมินปรับเหรียญ (${actionSummary})`,
+                slipImage: '',
+                slipFileName: '',
+                slipHash: '',
+                adminNote: note || 'แอดมินปรับเหรียญโดยตรง',
+                status: 'อนุมัติแล้ว',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+            });
+
+            document.getElementById('adjust-coin-amount').value = '';
+            document.getElementById('adjust-coin-note').value = '';
+
+            persistData(true);
+            updateCustomerAuthUI();
+            renderAdminDashboard();
+            if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            showToast(`ปรับเหรียญเบอร์ ${escapeHtml(cleanPhone)} (${escapeHtml(actionSummary)}) คงเหลือ ${nextCoins} เหรียญ`, 'success');
+        }
+
+        function fillAdminAdjustForm(phone, suggestedCoins = '') {
+            const phoneInp = document.getElementById('adjust-coin-phone');
+            const modeSel = document.getElementById('adjust-coin-mode');
+            const amtInp = document.getElementById('adjust-coin-amount');
+            const noteInp = document.getElementById('adjust-coin-note');
+            if (phoneInp) phoneInp.value = phone;
+            if (modeSel) modeSel.value = 'add';
+            if (amtInp && suggestedCoins !== '') amtInp.value = suggestedCoins;
+            if (noteInp) noteInp.focus();
+            syncCurrentPhoneCoinsPreview();
+        }
+
+        function approveTopupRequest(reqId) {
+            const req = state.topupRequests.find(r => r.id === reqId);
+            if (!req || req.status === 'อนุมัติแล้ว') return;
+
+            const customCoinsInp = document.getElementById(`topup-custom-coins-${reqId}`);
+            const noteInp = document.getElementById(`topup-admin-note-${reqId}`);
+
+            const rawCustomCoins = customCoinsInp ? parseInt(customCoinsInp.value, 10) : NaN;
+            const finalCoins = !isNaN(rawCustomCoins) && rawCustomCoins >= 0 ? rawCustomCoins : (Number(req.coins) || 0);
+            const noteText = noteInp ? noteInp.value.trim() : (req.adminNote || '');
+
+            const wallet = getOrCreateWalletByPhone(req.phone, req.nickname || '');
+            wallet.coins = (Number(wallet.coins) || 0) + finalCoins;
+            req.approvedCoins = finalCoins;
+            req.adminNote = noteText || (finalCoins !== Number(req.coins) ? `แอดมินปรับเหรียญเป็น ${finalCoins} เหรียญเนื่องจากยอดโอนไม่ตรง` : '');
+            req.status = 'อนุมัติแล้ว';
+
+            persistData(true);
+            updateCustomerAuthUI();
+            renderAdminDashboard();
+            if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            showToast(`อนุมัติ ${finalCoins} เหรียญให้เบอร์ ${escapeHtml(req.phone)} แล้ว`, 'success');
+        }
+
+        function rejectTopupRequest(reqId) {
+            const req = state.topupRequests.find(r => r.id === reqId);
+            if (!req) return;
+            const noteInp = document.getElementById(`topup-admin-note-${reqId}`);
+            const noteText = noteInp ? noteInp.value.trim() : '';
+            req.adminNote = noteText || 'ยกเลิกรายการเนื่องจากยอดโอนไม่ตรงตามคำขอหรือสลิปไม่ถูกต้อง';
+            req.status = 'ยกเลิก / ปฏิเสธ';
+
+            persistData(true);
+            renderAdminDashboard();
+            if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
+            showToast(`ยกเลิกรายการเติมเหรียญ #${escapeHtml(req.id)} พร้อมบันทึกหมายเหตุแล้ว`, 'info');
+        }
+
+        function renderAdminDashboard() {
+            const approvedTopups = state.topupRequests.filter(r => r.status === 'อนุมัติแล้ว');
+            const totalRevenue = approvedTopups.reduce((s, r) => s + (Number(r.amountBaht) || 0), 0);
+            const totalCoins = customerWallets.reduce((s, w) => s + (Number(w.coins) || 0), 0);
+            const totalStock = carProducts.reduce((s, c) => s + (Array.isArray(c.codes) ? c.codes.length : 0), 0);
+
+            document.getElementById('stat-revenue').textContent = `฿${totalRevenue.toLocaleString()}`;
+            document.getElementById('stat-coins-circulating').textContent = `${totalCoins.toLocaleString()} เหรียญ`;
+            document.getElementById('stat-models').textContent = `${carProducts.length} รุ่น`;
+            document.getElementById('stat-stock').textContent = `${totalStock} โค้ด`;
+
+            const walletsCountEl = document.getElementById('admin-wallets-count');
+            if (walletsCountEl) walletsCountEl.textContent = customerWallets.length;
+
+            const phonesDatalist = document.getElementById('admin-known-phones-list');
+            if (phonesDatalist) {
+                phonesDatalist.innerHTML = customerWallets.map(w => `<option value="${escapeHtml(w.phone)}">${escapeHtml(w.nickname ? `${w.nickname} (${w.coins} เหรียญ)` : `${w.coins} เหรียญ`)}</option>`).join('');
+            }
+
+            const walletsListEl = document.getElementById('admin-wallets-list');
+            if (walletsListEl) {
+                if (customerWallets.length === 0) {
+                    walletsListEl.innerHTML = `<div class="col-span-full text-center text-slate-400 py-3 bg-white/80 rounded-2xl border border-sky-100">ยังไม่มีเบอร์ลูกค้าในระบบ กรอกเบอร์ด้านบนเพื่อปรับเหรียญได้เลย</div>`;
+                } else {
+                    walletsListEl.innerHTML = customerWallets.map(w => `
+                        <div class="bg-white border border-sky-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-mono font-bold text-sky-700 truncate">${escapeHtml(w.phone)}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(w.nickname || 'ไม่ระบุชื่อเล่น')} • <strong class="text-amber-600">${Number(w.coins) || 0} เหรียญ</strong></div>
+                            </div>
+                            <button type="button" onclick="fillAdminAdjustForm('${escapeJsSingleQuote(w.phone)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px] shrink-0">เลือกปรับ</button>
+                        </div>
+                    `).join('');
+                }
+            }
+            syncCurrentPhoneCoinsPreview();
+
+            const pendingCount = state.topupRequests.filter(r => r.status !== 'อนุมัติแล้ว' && r.status !== 'ยกเลิก / ปฏิเสธ' && r.status !== 'ปฏิเสธ').length;
+            document.getElementById('pending-topups-badge').textContent = `รอตรวจ ${pendingCount} รายการ`;
+
+            const pendingOrdersBadge = document.getElementById('pending-orders-badge');
+            if (pendingOrdersBadge) pendingOrdersBadge.textContent = `แลกสำเร็จ ${state.orders.length} ออเดอร์`;
+
+            const topupListEl = document.getElementById('admin-topup-requests-list');
+            if (state.topupRequests.length === 0) {
+                topupListEl.innerHTML = `<div class="text-xs text-slate-500 bg-white/80 rounded-2xl p-4 text-center border border-sky-100">ยังไม่มีคำขอเติมเหรียญ</div>`;
+            } else {
+                topupListEl.innerHTML = state.topupRequests.map(r => {
+                    const isPending = r.status !== 'อนุมัติแล้ว' && r.status !== 'ยกเลิก / ปฏิเสธ' && r.status !== 'ปฏิเสธ';
+                    const isApproved = r.status === 'อนุมัติแล้ว';
+                    return `
+                        <div class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3 text-xs">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    ${r.slipImage ? `<img src="${escapeHtml(r.slipImage)}" onclick="openSlipByRequestId('${escapeJsSingleQuote(r.id)}')" alt="Slip" title="กดเพื่อดูสลิปขนาดใหญ่" class="w-14 h-16 rounded-xl object-cover border border-sky-200 shrink-0 cursor-zoom-in">` : ''}
+                                    <div>
+                                        <div class="font-bold text-slate-800">#${escapeHtml(r.id)} • เบอร์ <span class="font-mono text-sky-700">${escapeHtml(r.phone)}</span> ${r.nickname ? `(${escapeHtml(r.nickname)})` : ''}</div>
+                                        <div class="text-amber-600 font-extrabold mt-0.5">ขอเติม ${Number(r.coins) || 0} เหรียญ (฿${Number(r.amountBaht) || 0})${r.approvedCoins !== undefined && isApproved ? ` • อนุมัติจริง ${Number(r.approvedCoins) || 0} เหรียญ` : ''}</div>
+                                        <div class="text-[11px] text-slate-500">${escapeHtml(r.accountLabel)} • ${escapeHtml(r.time)}</div>
+                                        ${r.slipImage ? `<button type="button" onclick="openSlipByRequestId('${escapeJsSingleQuote(r.id)}')" class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline"><i data-lucide="maximize-2" class="w-3 h-3"></i> ดูสลิปใหญ่</button>` : ''}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                    ${isPending
+                                        ? `
+                                            <button onclick="approveTopupRequest('${escapeJsSingleQuote(r.id)}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold transition">อนุมัติเหรียญ</button>
+                                            <button onclick="rejectTopupRequest('${escapeJsSingleQuote(r.id)}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold transition">ยกเลิก / ปฏิเสธ</button>
+                                        `
+                                        : `<span class="px-3 py-1 rounded-full font-bold ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${escapeHtml(r.status)}</span>`}
+                                </div>
+                            </div>
+
+                            ${isPending ? `
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-sky-100">
+                                    <div class="sm:col-span-4 flex items-center gap-1.5 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5">
+                                        <span class="text-[11px] text-slate-600 font-semibold shrink-0">เหรียญที่จะให้:</span>
+                                        <input type="number" id="topup-custom-coins-${escapeHtml(r.id)}" min="0" value="${Number(r.coins) || 0}" class="w-full bg-transparent font-extrabold text-amber-700 outline-none">
+                                    </div>
+                                    <div class="sm:col-span-8">
+                                        <input type="text" id="topup-admin-note-${escapeHtml(r.id)}" value="${escapeHtml(r.adminNote || '')}" placeholder="หมายเหตุ (เช่น โอนยอดไม่ตรงตามคำขอ / ยกเลิกรายการ)" class="w-full bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 text-slate-800 outline-none">
+                                    </div>
+                                </div>
+                            ` : (r.adminNote ? `<div class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-slate-600"><strong>หมายเหตุ:</strong> ${escapeHtml(r.adminNote)}</div>` : '')}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const ordersTbody = document.getElementById('admin-orders-table');
+            ordersTbody.innerHTML = state.orders.length === 0
+                ? `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีรายการแลกโค้ด</td></tr>`
+                : state.orders.map(o => {
+                    const codesArr = Array.isArray(o.deliveredCodes) ? o.deliveredCodes : [];
+                    return `
+                        <tr>
+                            <td class="py-2.5 px-2 font-mono font-bold text-slate-800">#${escapeHtml(o.id)}</td>
+                            <td class="py-2.5 px-2"><div class="font-mono text-sky-700">${escapeHtml(o.phone)}</div><div class="text-[11px] text-slate-500">${escapeHtml(o.nickname || '-')}</div></td>
+                            <td class="py-2.5 px-2 text-slate-700">${escapeHtml(o.itemsSummary)}</td>
+                            <td class="py-2.5 px-2 font-bold text-amber-600">${Number(o.coinsUsed) || 0} เหรียญ</td>
+                            <td class="py-2.5 px-2 font-mono text-emerald-700">${escapeHtml(codesArr.join(', ') || '-')}</td>
+                            <td class="py-2.5 px-2"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">${escapeHtml(o.status || 'รับโค้ดทันทีแล้ว')}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+
+            renderReceivingAccountsAdmin();
+            renderAdminDevicesList();
+            renderTopupPackageInputs();
+
+            const carSelect = document.getElementById('admin-car-select');
+            carSelect.innerHTML = carProducts.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (คงเหลือ ${(c.codes || []).length} โค้ด)</option>`).join('');
+
+            const manageList = document.getElementById('admin-manage-cars-list');
+            manageList.innerHTML = carProducts.map((c, idx) => {
+                const fallbackImg = DEFAULT_PRODUCTS.find(d => d.id === c.id)?.image || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG;
+                const imgSrc = (c.image && String(c.image).trim()) ? c.image : fallbackImg;
+                return `
+                    <div class="bg-white border border-sky-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                        <div class="flex items-start gap-3">
+                            <img src="${escapeHtml(imgSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}'" class="w-24 h-16 rounded-xl object-cover border border-sky-200 shrink-0">
+                            <div class="flex-grow min-w-0 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <input type="text" id="edit-name-${escapeHtml(c.id)}" value="${escapeHtml(c.name)}" class="bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1 font-bold text-slate-800 w-full outline-none">
+                                    <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold shrink-0">สต็อก ${(c.codes || []).length}</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                    <div class="sm:col-span-4 flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg px-2 py-1">
+                                        <span class="text-amber-600 font-bold">เหรียญ</span>
+                                        <input type="number" id="edit-price-${escapeHtml(c.id)}" value="${Number(c.price) || 0}" class="bg-transparent font-bold text-amber-700 w-full outline-none">
+                                    </div>
+                                    <div class="sm:col-span-8 flex items-center gap-1.5">
+                                        <input type="url" id="edit-img-${escapeHtml(c.id)}" value="${escapeHtml(imgSrc)}" class="bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1 text-slate-700 w-full outline-none">
+                                        <label class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 cursor-pointer shrink-0">
+                                            <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                            <input type="file" accept="image/*" onchange="adminUploadExistingCarImage(event, '${escapeJsSingleQuote(c.id)}')" class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button onclick="adminSaveCarEdit('${escapeJsSingleQuote(c.id)}')" class="px-3 py-1 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-900 font-bold">บันทึก</button>
+                            <button onclick="adminDeleteCar('${escapeJsSingleQuote(c.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">ลบ</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleReceivingQrUpload(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.editingAccountQrData = e.target.result;
+                document.getElementById('rec-qr-url').value = '';
+                document.getElementById('rec-qr-file-label').textContent = `เลือกแล้ว: ${file.name}`;
+                updateReceivingQrPreview(state.editingAccountQrData);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function previewReceivingQrFromUrl() {
+            const url = document.getElementById('rec-qr-url').value.trim();
+            state.editingAccountQrData = url;
+            updateReceivingQrPreview(url);
+        }
+
+        function updateReceivingQrPreview(src) {
+            const wrap = document.getElementById('rec-qr-preview-wrap');
+            const img = document.getElementById('rec-qr-preview-img');
+            const clearBtn = document.getElementById('clear-rec-qr-btn');
+            if (src) {
+                img.src = src;
+                wrap.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+            } else {
+                img.src = '';
+                wrap.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function clearReceivingQrUpload() {
+            state.editingAccountQrData = '';
+            document.getElementById('rec-qr-file').value = '';
+            document.getElementById('rec-qr-url').value = '';
+            document.getElementById('rec-qr-file-label').textContent = 'อัปโหลดรูปคิวอาร์โค้ดจากเครื่อง';
+            updateReceivingQrPreview('');
+        }
+
+        function renderReceivingAccountsAdmin() {
+            const listEl = document.getElementById('receiving-accounts-list');
+            document.getElementById('active-accounts-count').textContent = receivingAccounts.filter(a => a.active).length;
+
+            listEl.innerHTML = receivingAccounts.map(acc => `
+                <div class="p-3.5 rounded-2xl border bg-white border-sky-200 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                        <div class="font-bold text-slate-800">${escapeHtml(acc.bankName)} • <code class="text-sky-700">${escapeHtml(acc.accountNumber)}</code></div>
+                        <div class="text-slate-500">ชื่อบัญชี: ${escapeHtml(acc.accountHolder)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="startEditReceivingAccount('${escapeJsSingleQuote(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold">แก้ไข</button>
+                        <button onclick="deleteReceivingAccount('${escapeJsSingleQuote(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">ลบ</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveReceivingAccount() {
+            const bankName = document.getElementById('rec-bank-name').value.trim();
+            const accountNumber = document.getElementById('rec-account-number').value.trim();
+            const accountHolder = document.getElementById('rec-account-holder').value.trim();
+            const note = document.getElementById('rec-note').value.trim();
+            const qrImage = state.editingAccountQrData || document.getElementById('rec-qr-url').value.trim() || '';
+
+            if (!bankName || !accountNumber || !accountHolder) {
+                showToast('กรุณากรอกข้อมูลบัญชีรับเงินให้ครบ', 'error');
+                return;
+            }
+
+            if (state.editingAccountId) {
+                const target = receivingAccounts.find(a => a.id === state.editingAccountId);
+                if (target) {
+                    target.bankName = bankName;
+                    target.accountNumber = accountNumber;
+                    target.accountHolder = accountHolder;
+                    target.note = note;
+                    target.qrImage = qrImage;
+                }
+                cancelEditReceivingAccount();
+            } else {
+                receivingAccounts.unshift({
+                    id: 'acc-' + Date.now(),
+                    bankName, accountNumber, accountHolder, note, qrImage, active: true
+                });
+                document.getElementById('rec-account-number').value = '';
+                document.getElementById('rec-account-holder').value = '';
+                document.getElementById('rec-note').value = '';
+                clearReceivingQrUpload();
+            }
+
+            persistData(true);
+            renderReceivingAccountsAdmin();
+            showToast('บันทึกบัญชีรับเงินเรียบร้อยแล้ว', 'success');
+        }
+
+        function startEditReceivingAccount(id) {
+            const acc = receivingAccounts.find(a => a.id === id);
+            if (!acc) return;
+            state.editingAccountId = acc.id;
+            state.editingAccountQrData = acc.qrImage || '';
+            document.getElementById('rec-bank-name').value = acc.bankName;
+            document.getElementById('rec-account-number').value = acc.accountNumber;
+            document.getElementById('rec-account-holder').value = acc.accountHolder;
+            document.getElementById('rec-note').value = acc.note || '';
+            updateReceivingQrPreview(acc.qrImage || '');
+            document.getElementById('account-form-title').textContent = 'แก้ไขบัญชีรับเงิน';
+            document.getElementById('save-account-btn-label').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('cancel-edit-account-btn').classList.remove('hidden');
+        }
+
+        function cancelEditReceivingAccount() {
+            state.editingAccountId = null;
+            document.getElementById('rec-account-number').value = '';
+            document.getElementById('rec-account-holder').value = '';
+            document.getElementById('rec-note').value = '';
+            clearReceivingQrUpload();
+            document.getElementById('account-form-title').textContent = 'เพิ่มบัญชีรับเงินใหม่';
+            document.getElementById('save-account-btn-label').textContent = 'บันทึกบัญชีรับเงิน';
+            document.getElementById('cancel-edit-account-btn').classList.add('hidden');
+        }
+
+        function deleteReceivingAccount(id) {
+            receivingAccounts = receivingAccounts.filter(a => a.id !== id);
+            persistData(true);
+            renderReceivingAccountsAdmin();
+        }
+
+        function renderAdminDevicesList() {
+            const countEl = document.getElementById('admin-device-count');
+            const listEl = document.getElementById('admin-devices-list');
+            if (countEl) countEl.textContent = authorizedAdminDevices.length;
+            if (!listEl) return;
+
+            if (authorizedAdminDevices.length === 0) {
+                listEl.innerHTML = `<div class="p-3 rounded-xl bg-white border border-sky-200 text-xs text-slate-500 text-center">ยังไม่มีเครื่องแอดมินที่ลงทะเบียน</div>`;
+                return;
+            }
+
+            listEl.innerHTML = authorizedAdminDevices.map((d, idx) => {
+                const isCurrent = d.deviceId === currentDeviceId;
+                return `
+                    <div class="p-2.5 rounded-xl bg-white border border-sky-200 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate">เครื่องที่ ${idx + 1}: <code class="text-sky-700 font-mono">${escapeHtml(d.deviceId)}</code> ${isCurrent ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px]">เครื่องนี้</span>' : ''}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(d.label || 'Web')} • ${escapeHtml(d.lastActive || '-')}</div>
+                        </div>
+                        <button type="button" onclick="removeAdminDeviceById('${escapeJsSingleQuote(d.deviceId)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0">ลบออก</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeAdminDeviceById(devId) {
+            authorizedAdminDevices = authorizedAdminDevices.filter(d => d.deviceId !== devId);
+            if (devId === currentDeviceId) {
+                state.isAdminAuthenticated = false;
+            }
+            persistData(true);
+            renderAdminDevicesList();
+            showToast('ลบสิทธิ์เครื่องแอดมินเรียบร้อยแล้ว', 'info');
+        }
+
+        function clearAllAdminDevicesFromModal() {
+            authorizedAdminDevices = [];
+            state.isAdminAuthenticated = false;
+            persistData(true);
+            document.getElementById('admin-login-device-warning').classList.add('hidden');
+            renderAdminDevicesList();
+            showToast('ล้างเครื่องแอดมินที่เต็มทั้งหมดแล้ว กรอกรหัส 123 เพื่อเข้าใช้งานได้เลย', 'success');
+        }
+
+        function renderTopupPackageInputs() {
+            const pkgs = normalizeTopupPackages(state.topupPackages);
+            pkgs.forEach((val, idx) => {
+                const inp = document.getElementById(`pkg-coin-${idx}`);
+                if (inp && document.activeElement !== inp) {
+                    inp.value = val;
+                }
+            });
+        }
+
+        function adminSaveTopupPackages() {
+            const nextPkgs = [0, 1, 2, 3].map((idx) => {
+                const rawVal = parseInt(document.getElementById(`pkg-coin-${idx}`)?.value, 10);
+                return !isNaN(rawVal) && rawVal > 0 ? rawVal : state.topupPackages[idx] || DEFAULT_TOPUP_PACKAGES[idx];
+            });
+            state.topupPackages = nextPkgs;
+            persistData(true);
+            renderTopupPackageInputs();
+            renderTopupPackagesGrid();
+            showToast(`บันทึกแพ็กเกจเติมเหรียญ (${nextPkgs.join(' / ')}) เรียบร้อยแล้ว`, 'success');
+        }
+
+        function adminResetTopupPackages() {
+            state.topupPackages = [...DEFAULT_TOPUP_PACKAGES];
+            persistData(true);
+            renderTopupPackageInputs();
+            renderTopupPackagesGrid();
+            showToast('คืนค่าแพ็กเกจปุ่มเติมเหรียญเป็น 20 / 50 / 100 / 300 แล้ว', 'info');
+        }
+
+        function adminSavePassword() {
+            const pw = document.getElementById('admin-password-input').value.trim();
+            if (!pw) {
+                showToast('รหัสผ่านแอดมินห้ามเว้นว่าง', 'error');
+                return;
+            }
+            state.adminPassword = pw;
+            persistData(true);
+            showToast('บันทึกรหัสผ่านแอดมินใหม่เรียบร้อยแล้ว', 'success');
+        }
+
+        function adminResetAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            carProducts = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+            receivingAccounts = JSON.parse(JSON.stringify(DEFAULT_RECEIVING_ACCOUNTS));
+            customerWallets = [];
+            state.topupRequests = [];
+            state.orders = [];
+            state.cart = [];
+            state.discountCoins = 0;
+            state.adminOnline = true;
+            state.adminPassword = DEFAULT_ADMIN_PASSWORD;
+            document.getElementById('admin-password-input').value = DEFAULT_ADMIN_PASSWORD;
+            persistData(true);
+            updateAdminOnlineStatusUI();
+            updateCustomerAuthUI();
+            renderAdminDashboard();
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast('รีเซ็ตข้อมูลทั้งหมดแล้ว (รหัสแอดมินเริ่มต้นคือ 123)', 'info');
+        }
+
+        function handleNewCarImageUpload(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('new-car-image').value = e.target.result;
+                document.getElementById('new-car-file-label').textContent = `เลือกแล้ว: ${file.name}`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function adminUploadExistingCarImage(event, carId) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            const car = carProducts.find(c => c.id === carId);
+            if (!file || !car) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                car.image = e.target.result;
+                persistData(true);
+                renderAdminDashboard();
+                renderCarCodes();
+                showToast(`อัปเดตรูปภาพ "${escapeHtml(car.name)}" แล้ว`, 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function adminCreateNewCar() {
+            const name = document.getElementById('new-car-name').value.trim();
+            const price = parseInt(document.getElementById('new-car-price').value, 10);
+            const badge = document.getElementById('new-car-badge').value.trim() || 'พร้อมส่ง';
+            const image = document.getElementById('new-car-image').value.trim() || DEFAULT_CAR_IMG;
+            const desc = document.getElementById('new-car-desc').value.trim() || 'ใช้เหรียญในบัญชีแลกรับโค้ดรถได้ทันที';
+            const rawCodes = document.getElementById('new-car-codes').value.trim();
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อรุ่นรถและจำนวนเหรียญให้ถูกต้อง', 'error');
+                return;
+            }
+
+            const codes = rawCodes ? rawCodes.split('\n').map(c => c.trim()).filter(Boolean) : [];
+            const newCar = { id: 'car-' + Date.now(), name, price, badge, image, desc, codes };
+            carProducts.unshift(newCar);
+            state.selectedCarId = newCar.id;
+
+            document.getElementById('new-car-name').value = '';
+            document.getElementById('new-car-price').value = '';
+            document.getElementById('new-car-image').value = '';
+            document.getElementById('new-car-file-label').textContent = 'เลือกรูปภาพรถจากเครื่อง';
+            document.getElementById('new-car-desc').value = '';
+            document.getElementById('new-car-codes').value = '';
+
+            persistData(true);
+            renderAdminDashboard();
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast(`เพิ่มรุ่นรถ "${escapeHtml(name)}" สำเร็จ`, 'success');
+        }
+
+        function adminSaveCarEdit(carId) {
+            const car = carProducts.find(c => c.id === carId);
+            if (!car) return;
+            const name = document.getElementById(`edit-name-${carId}`).value.trim();
+            const price = parseInt(document.getElementById(`edit-price-${carId}`).value, 10);
+            const img = document.getElementById(`edit-img-${carId}`).value.trim();
+            if (!name || isNaN(price) || price <= 0) return;
+
+            car.name = name;
+            car.price = price;
+            car.image = img || DEFAULT_CAR_IMG;
+            persistData(true);
+            renderAdminDashboard();
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast(`บันทึกการแก้ไข "${escapeHtml(name)}" แล้ว`, 'success');
+        }
+
+        function adminDeleteCar(carId) {
+            if (carProducts.length <= 1) {
+                showToast('ต้องเหลือรถอย่างน้อย 1 รุ่น', 'error');
+                return;
+            }
+            carProducts = carProducts.filter(c => c.id !== carId);
+            state.cart = state.cart.filter(i => i.carId !== carId);
+            if (state.selectedCarId === carId) state.selectedCarId = carProducts[0].id;
+            persistData(true);
+            renderAdminDashboard();
+            renderCarCodes();
+            updateCartAndSummary();
+        }
+
+        function adminAddCarStock() {
+            const carId = document.getElementById('admin-car-select').value;
+            const raw = document.getElementById('admin-new-codes').value.trim();
+            if (!raw) {
+                showToast('กรุณากรอกโค้ดรถที่ต้องการเพิ่ม', 'error');
+                return;
+            }
+            const newCodes = raw.split('\n').map(c => c.trim()).filter(Boolean);
+            const car = carProducts.find(c => c.id === carId);
+            if (car && newCodes.length > 0) {
+                car.codes = [...(car.codes || []), ...newCodes];
+                document.getElementById('admin-new-codes').value = '';
+                persistData(true);
+                renderAdminDashboard();
+                renderCarCodes();
+                updateCartAndSummary();
+                showToast(`เติมโค้ด "${escapeHtml(car.name)}" เพิ่ม ${newCodes.length} โค้ดแล้ว`, 'success');
+            }
+        }
+
+        function copyText(text) {
+            const str = String(text ?? '');
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(str).then(() => {
+                    showToast(`คัดลอก "${escapeHtml(str)}" แล้ว`, 'success');
+                }).catch(() => {
+                    const temp = document.createElement('textarea');
+                    temp.value = str;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try { document.execCommand('copy'); } catch (e) {}
+                    document.body.removeChild(temp);
+                    showToast(`คัดลอก "${escapeHtml(str)}" แล้ว`, 'success');
+                });
+                return;
+            }
+            const temp = document.createElement('textarea');
+            temp.value = str;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(temp);
+            showToast(`คัดลอก "${escapeHtml(str)}" แล้ว`, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                error: 'bg-rose-50 border-rose-200 text-rose-800',
+                info: 'bg-sky-50 border-sky-200 text-sky-800'
+            };
+            toast.className = `flex items-center gap-2 px-4 py-3 rounded-2xl border shadow-lg text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            document.getElementById('admin-password-input').value = state.adminPassword;
+            document.getElementById('current-device-id-label').textContent = currentDeviceId;
+            if (state.carBuyerName) {
+                document.getElementById('car-buyer-name').value = state.carBuyerName;
+            }
+
+            document.getElementById('car-buyer-name').addEventListener('input', (e) => {
+                state.carBuyerName = e.target.value.trim();
+                const w = getCurrentWallet();
+                if (w) w.nickname = state.carBuyerName;
+                if (state.currentPhone) saveRememberedPhone(state.currentPhone, state.carBuyerName);
+                persistData(false);
+                updateCartAndSummary();
+            });
+
+            updateAdminOnlineStatusUI();
+            updateCustomerAuthUI();
+            renderCarCodes();
+            updateCartAndSummary();
+            renderAdminDashboard();
+        });
+    </script>
+</body>
+</html>
