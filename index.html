@@ -1082,7 +1082,7 @@
                                 ดึงจากคลังอัตโนมัติ
                             </button>
                         </div>
-                        <textarea id="inspect-codes-textarea" rows="3" placeholder="ระบบจะดึงโค้ดจากสต็อกให้อัตโนมัติ หรือแอดมินพิมพ์/แก้ไขโค้ดเองได้ตรงนี้" class="w-full bg-slate-950 border border-blue-500/30 focus:border-emerald-400 rounded-lg p-2.5 font-mono text-emerald-300 text-xs outline-none"></textarea>
+                        <textarea id="inspect-codes-textarea" rows="3" placeholder="ดึงเฉพาะโค้ดจริงจากคลังเท่านั้น (หากสต็อกหมดช่องนี้จะว่างและต้องเติมโค้ดก่อน)" class="w-full bg-slate-950 border border-blue-500/30 focus:border-emerald-400 rounded-lg p-2.5 font-mono text-emerald-300 text-xs outline-none"></textarea>
                         <div id="inspect-stock-check-hint" class="text-[11px] text-blue-200/75"></div>
                     </div>
 
@@ -1454,11 +1454,13 @@
         }
 
         const initialLoggedInAccount = saved?.currentCustomerAccountId
-            ? (customerAccounts.find(a => a.id === saved.currentCustomerAccountId) || (rememberedCustomer?.contact ? {
-                id: saved.currentCustomerAccountId,
-                contact: rememberedCustomer.contact,
-                defaultRobloxName: rememberedCustomer.defaultRobloxName || ''
-            } : null))
+            ? (customerAccounts.find(a => a.id === saved.currentCustomerAccountId)
+                || saved?.currentCustomerAccountSnapshot
+                || (rememberedCustomer?.contact ? {
+                    id: saved.currentCustomerAccountId,
+                    contact: rememberedCustomer.contact,
+                    defaultRobloxName: rememberedCustomer.defaultRobloxName || saved?.carBuyerName || ''
+                } : null))
             : null;
 
         let state = {
@@ -1472,7 +1474,7 @@
             cart: Array.isArray(saved?.cart) ? saved.cart : [],
             discount: 0,
             currentCustomerAccount: initialLoggedInAccount,
-            carBuyerName: initialLoggedInAccount?.defaultRobloxName || rememberedCustomer?.defaultRobloxName || '',
+            carBuyerName: initialLoggedInAccount?.defaultRobloxName || saved?.carBuyerName || rememberedCustomer?.defaultRobloxName || '',
             autoDelivery: false,
             editingAccountId: null,
             editingAccountQrData: '',
@@ -1535,13 +1537,15 @@
             try {
                 if (Array.isArray(cloudData.carProducts) && cloudData.carProducts.length > 0) {
                     carProducts = cloudData.carProducts.map((car, idx) => {
+                        if (!car || typeof car !== 'object') return null;
                         const fallbackProd = DEFAULT_PRODUCTS.find(d => d.id === car.id) || DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length];
                         return {
                             ...car,
-                            codes: Array.isArray(car.codes) ? car.codes : [],
+                            id: car.id || `car-${idx}`,
+                            codes: Array.isArray(car.codes) ? car.codes.filter(Boolean) : [],
                             image: (car.image && String(car.image).trim()) ? car.image : (fallbackProd?.image || DEFAULT_CAR_IMG)
                         };
-                    });
+                    }).filter(Boolean);
                     if (!carProducts.some(c => c.id === state.selectedCarId)) {
                         state.selectedCarId = carProducts[0]?.id || '';
                     }
@@ -1555,13 +1559,44 @@
                 }
 
                 if (Array.isArray(cloudData.customerAccounts)) {
-                    customerAccounts = cloudData.customerAccounts;
+                    const mergedMap = new Map();
+                    cloudData.customerAccounts.forEach(acc => {
+                        if (acc && acc.id) mergedMap.set(acc.id, acc);
+                    });
+                    customerAccounts.forEach(localAcc => {
+                        if (localAcc && localAcc.id && !mergedMap.has(localAcc.id)) {
+                            mergedMap.set(localAcc.id, localAcc);
+                        }
+                    });
+                    if (state.currentCustomerAccount && state.currentCustomerAccount.id) {
+                        const existing = mergedMap.get(state.currentCustomerAccount.id) || {};
+                        mergedMap.set(state.currentCustomerAccount.id, {
+                            ...existing,
+                            ...state.currentCustomerAccount
+                        });
+                    }
+                    customerAccounts = Array.from(mergedMap.values());
+
                     const savedLocal = loadSavedData();
+                    const remembered = loadRememberedCustomer();
                     const targetAccId = state.currentCustomerAccount?.id || savedLocal?.currentCustomerAccountId;
+                    const targetContact = state.currentCustomerAccount?.contact || remembered?.contact;
+
+                    let refreshed = null;
                     if (targetAccId) {
-                        const refreshed = customerAccounts.find(a => a.id === targetAccId);
-                        if (refreshed) {
-                            state.currentCustomerAccount = refreshed;
+                        refreshed = customerAccounts.find(a => a.id === targetAccId);
+                    }
+                    if (!refreshed && targetContact && (state.currentCustomerAccount || savedLocal?.currentCustomerAccountId)) {
+                        refreshed = customerAccounts.find(a => a.contact === normalizeContact(targetContact));
+                    }
+                    if (refreshed) {
+                        state.currentCustomerAccount = refreshed;
+                        if (!state.carBuyerName && refreshed.defaultRobloxName) {
+                            state.carBuyerName = refreshed.defaultRobloxName;
+                            const buyerInput = document.getElementById('car-buyer-name');
+                            if (buyerInput && document.activeElement !== buyerInput) {
+                                buyerInput.value = refreshed.defaultRobloxName;
+                            }
                         }
                     }
                 }
@@ -1570,7 +1605,10 @@
                     const cleanedOrders = cloudData.orders.filter(
                         o => o && o.id !== 'ORD-9012' && o.customerContact !== 'demo@carcodes24h.com'
                     );
-                    state.orders = normalizeOrders(cleanedOrders);
+                    const cloudNormalized = normalizeOrders(cleanedOrders);
+                    const cloudIds = new Set(cloudNormalized.map(o => o.id));
+                    const localPendingOnly = state.orders.filter(o => o && o.id && !cloudIds.has(o.id) && o.id !== 'ORD-9012');
+                    state.orders = [...localPendingOnly, ...cloudNormalized];
                     if (cleanedOrders.length !== cloudData.orders.length && typeof window.pushStoreToFirebase === 'function') {
                         setTimeout(() => window.pushStoreToFirebase(window.buildCloudPayload()), 300);
                     }
@@ -1622,9 +1660,17 @@
 
         function saveLocalCacheOnly() {
             try {
+                if (state.currentCustomerAccount) {
+                    saveRememberedCustomer(
+                        state.currentCustomerAccount.contact,
+                        state.carBuyerName || state.currentCustomerAccount.defaultRobloxName || ''
+                    );
+                }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
                     ...window.buildCloudPayload(),
                     currentCustomerAccountId: state.currentCustomerAccount?.id || null,
+                    currentCustomerAccountSnapshot: state.currentCustomerAccount || null,
+                    carBuyerName: state.carBuyerName || '',
                     cart: state.cart,
                     selectedReceivingAccountId: state.selectedReceivingAccountId
                 }));
@@ -2834,7 +2880,10 @@
                 const { detailedItems, netTotal } = getCartBreakdown();
                 if (detailedItems.length === 0) {
                     resetPaymentButtonState();
-                    showToast('ไม่พบรายการสินค้าในตะกร้า', 'error');
+                    showToast('ไม่พบรายการสินค้าในตะกร้า หรือสินค้าเพิ่งหมดสต็อก', 'error');
+                    closePaymentModal();
+                    renderCarCodes();
+                    updateCartAndSummary();
                     return;
                 }
 
@@ -2846,12 +2895,28 @@
                 const orderId = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
                 const itemsSummary = detailedItems.map(d => `${d.car.name} x${d.qty}`).join(', ');
 
+                // รับประกันว่าบัญชีลูกค้าปัจจุบันอยู่ในรายการ customerAccounts เสมอและจำชื่อ Roblox ล่าสุดไว้
+                state.currentCustomerAccount.defaultRobloxName = state.carBuyerName;
+                const accIdx = customerAccounts.findIndex(a => a.id === state.currentCustomerAccount.id || a.contact === state.currentCustomerAccount.contact);
+                if (accIdx !== -1) {
+                    customerAccounts[accIdx] = {
+                        ...customerAccounts[accIdx],
+                        ...state.currentCustomerAccount,
+                        defaultRobloxName: state.carBuyerName
+                    };
+                    state.currentCustomerAccount = customerAccounts[accIdx];
+                } else {
+                    customerAccounts.push(state.currentCustomerAccount);
+                }
+                saveRememberedCustomer(state.currentCustomerAccount.contact, state.carBuyerName);
+
                 state.orders.unshift({
                     id: orderId,
                     customerAccountId: state.currentCustomerAccount.id,
                     customerContact: state.currentCustomerAccount.contact,
                     customer: state.carBuyerName,
                     itemsSummary,
+                    orderItems: detailedItems.map(d => ({ carId: d.car.id, name: d.car.name, qty: d.qty })),
                     receivingAccountLabel,
                     price: parseFloat(currentCheckoutAmount) || netTotal,
                     status: 'รอแอดมินตรวจสลิป',
@@ -2872,6 +2937,7 @@
                 const promoInput = document.getElementById('promo-input');
                 if (promoInput) promoInput.value = '';
 
+                saveLocalCacheOnly();
                 persistData(true);
                 updateCustomerAuthUI();
                 renderCarCodes();
@@ -3826,46 +3892,84 @@
             renderAdminDashboard();
         }
 
+        function findMatchingCarProduct(targetName, carId = '') {
+            if (carId) {
+                const byId = carProducts.find(c => c.id === carId);
+                if (byId) return byId;
+            }
+            const cleanTarget = String(targetName || '').trim();
+            return carProducts.find(c => String(c.name || '').trim() === cleanTarget) || null;
+        }
+
+        function getOrderItemsList(order) {
+            return Array.isArray(order.orderItems) && order.orderItems.length > 0
+                ? order.orderItems
+                : String(order.itemsSummary || '').split(',').map(s => s.trim()).filter(Boolean).map(part => {
+                    const match = part.match(/^(.*?)\s*x(\d+)$/);
+                    return {
+                        carId: '',
+                        name: match ? match[1].trim() : part,
+                        qty: match ? parseInt(match[2], 10) : 1
+                    };
+                });
+        }
+
         function previewStockCodesForOrder(order) {
             const codes = [];
             const statusNotes = [];
-            const parts = String(order.itemsSummary || '').split(',').map(s => s.trim()).filter(Boolean);
-            parts.forEach(part => {
-                const match = part.match(/^(.*?)\s*x(\d+)$/);
-                const targetName = match ? match[1].trim() : part;
-                const qty = match ? parseInt(match[2], 10) : 1;
-                const carProd = carProducts.find(c => c.name === targetName);
-                const avail = Array.isArray(carProd?.codes) ? carProd.codes.length : 0;
-                statusNotes.push(`${targetName}: ต้องการ ${qty} โค้ด (ในคลังมี ${avail} โค้ด)`);
-                for (let i = 0; i < qty; i++) {
-                    if (carProd && Array.isArray(carProd.codes) && carProd.codes[i]) {
-                        codes.push(carProd.codes[i]);
-                    } else {
-                        codes.push('CAR-VIP-' + Math.floor(1000 + Math.random() * 9000));
-                    }
+            let isInsufficient = false;
+            const itemsList = getOrderItemsList(order);
+
+            itemsList.forEach(item => {
+                const targetName = item.name;
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+                const carProd = findMatchingCarProduct(targetName, item.carId);
+                if (carProd && !Array.isArray(carProd.codes)) carProd.codes = [];
+                const avail = carProd ? carProd.codes.length : 0;
+                if (avail < qty) {
+                    isInsufficient = true;
+                    statusNotes.push(`${targetName}: ต้องการ ${qty} โค้ด (ในคลังมีแค่ ${avail} โค้ด - สต็อกไม่พอ!)`);
+                } else {
+                    statusNotes.push(`${targetName}: ต้องการ ${qty} โค้ด (ในคลังมี ${avail} โค้ด)`);
+                }
+                const takeCount = Math.min(qty, avail);
+                for (let i = 0; i < takeCount; i++) {
+                    codes.push(carProd.codes[i]);
                 }
             });
-            return { codes, stockSummary: statusNotes.join(' • ') };
+            return { codes, stockSummary: statusNotes.join(' • '), isInsufficient };
         }
 
         function consumeMatchingStockCodes(order, chosenCodes) {
-            const parts = String(order.itemsSummary || '').split(',').map(s => s.trim()).filter(Boolean);
-            parts.forEach(part => {
-                const match = part.match(/^(.*?)\s*x(\d+)$/);
-                const targetName = match ? match[1].trim() : part;
-                const qty = match ? parseInt(match[2], 10) : 1;
-                const carProd = carProducts.find(c => c.name === targetName);
-                if (carProd && Array.isArray(carProd.codes) && carProd.codes.length > 0) {
-                    for (let i = 0; i < qty; i++) {
-                        if (carProd.codes.length > 0) {
-                            const idxInStock = carProd.codes.findIndex(c => chosenCodes.includes(c));
-                            if (idxInStock !== -1) {
-                                carProd.codes.splice(idxInStock, 1);
-                            } else {
-                                carProd.codes.shift();
-                            }
-                        }
+            const itemsList = Array.isArray(order.orderItems) && order.orderItems.length > 0
+                ? order.orderItems
+                : String(order.itemsSummary || '').split(',').map(s => s.trim()).filter(Boolean).map(part => {
+                    const match = part.match(/^(.*?)\s*x(\d+)$/);
+                    return {
+                        carId: '',
+                        name: match ? match[1].trim() : part,
+                        qty: match ? parseInt(match[2], 10) : 1
+                    };
+                });
+
+            itemsList.forEach(item => {
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+                const carProd = findMatchingCarProduct(item.name, item.carId);
+                if (!carProd) return;
+                if (!Array.isArray(carProd.codes)) carProd.codes = [];
+
+                let removed = 0;
+                for (let i = 0; i < qty && carProd.codes.length > 0; i++) {
+                    const matchIdx = carProd.codes.findIndex(c => chosenCodes.includes(c));
+                    if (matchIdx !== -1) {
+                        carProd.codes.splice(matchIdx, 1);
+                    } else {
+                        carProd.codes.shift();
                     }
+                    removed++;
+                }
+                if (removed < qty && carProd.codes.length > 0) {
+                    carProd.codes.splice(0, Math.min(qty - removed, carProd.codes.length));
                 }
             });
         }
@@ -3956,7 +4060,11 @@
                 const preview = previewStockCodesForOrder(order);
                 textarea.value = preview.codes.join('\n');
                 textarea.readOnly = false;
-                stockHint.textContent = `เช็คสต็อก: ${preview.stockSummary}`;
+                if (preview.isInsufficient) {
+                    stockHint.innerHTML = `<span class="text-rose-400 font-bold">⚠️ ${preview.stockSummary} (กรุณาเติมสต็อกโค้ดจริงก่อนอนุมัติ)</span>`;
+                } else {
+                    stockHint.innerHTML = `<span class="text-emerald-300">เช็คสต็อก: ${preview.stockSummary}</span>`;
+                }
                 autoFillBtn.classList.remove('hidden');
                 approveBtn.classList.remove('hidden');
                 rejectBtn.classList.remove('hidden');
@@ -3983,8 +4091,13 @@
             if (!order) return;
             const preview = previewStockCodesForOrder(order);
             document.getElementById('inspect-codes-textarea').value = preview.codes.join('\n');
-            document.getElementById('inspect-stock-check-hint').textContent = `เช็คสต็อก: ${preview.stockSummary}`;
-            showToast('ดึงโค้ดจากคลังตามรายการสั่งซื้อเรียบร้อยแล้ว', 'info');
+            if (preview.isInsufficient) {
+                document.getElementById('inspect-stock-check-hint').innerHTML = `<span class="text-rose-400 font-bold">⚠️ ${preview.stockSummary}</span>`;
+                showToast('โค้ดจริงในคลังไม่พอสำหรับออเดอร์นี้ กรุณาเติมสต็อกก่อน', 'error');
+            } else {
+                document.getElementById('inspect-stock-check-hint').innerHTML = `<span class="text-emerald-300">เช็คสต็อก: ${preview.stockSummary}</span>`;
+                showToast('ดึงโค้ดจริงจากคลังตามรายการสั่งซื้อเรียบร้อยแล้ว', 'info');
+            }
         }
 
         function confirmApproveFromInspect() {
@@ -3997,8 +4110,16 @@
                 ? rawCodes.split('\n').map(c => c.trim()).filter(c => c.length > 0)
                 : [];
 
+            const itemsList = getOrderItemsList(order);
+            const requiredTotalQty = itemsList.reduce((sum, it) => sum + Math.max(1, parseInt(it.qty, 10) || 1), 0);
+
             if (chosenCodes.length === 0) {
-                showToast('กรุณาระบุโค้ดรถอย่างน้อย 1 โค้ดก่อนกดอนุมัติส่งโค้ด', 'error');
+                showToast('ไม่มีโค้ดจริงในคลังสำหรับส่งให้ลูกค้า กรุณาเติมสต็อกก่อนอนุมัติ', 'error');
+                return;
+            }
+
+            if (chosenCodes.length < requiredTotalQty) {
+                showToast(`โค้ดไม่ครบตามจำนวนที่ลูกค้าสั่ง (ต้องการ ${requiredTotalQty} โค้ด แต่มี ${chosenCodes.length} โค้ด)`, 'error');
                 return;
             }
 
@@ -4016,7 +4137,7 @@
             renderCarCodes();
             updateCartAndSummary();
             if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
-            showToast(`อนุมัติออเดอร์ #${order.id} และส่ง ${chosenCodes.length} โค้ดขึ้น Firebase เรียบร้อยแล้ว!`, 'success');
+            showToast(`อนุมัติออเดอร์ #${order.id} และส่งโค้ดจริง ${chosenCodes.length} โค้ดขึ้น Firebase เรียบร้อยแล้ว!`, 'success');
         }
 
         function confirmRejectFromInspect() {
@@ -4042,6 +4163,12 @@
             if (!order) return;
 
             const preview = previewStockCodesForOrder(order);
+            if (preview.isInsufficient || preview.codes.length === 0) {
+                showToast(`ไม่สามารถอนุมัติด่วนได้: โค้ดจริงในคลังหมดหรือไม่พอ (${preview.stockSummary})`, 'error');
+                openOrderInspectModal(orderId);
+                return;
+            }
+
             consumeMatchingStockCodes(order, preview.codes);
 
             order.deliveredCodes = preview.codes;
@@ -4053,7 +4180,7 @@
             renderCarCodes();
             updateCartAndSummary();
             if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
-            showToast(`อนุมัติด่วนออเดอร์ #${order.id} และส่งโค้ดขึ้น Firebase เรียบร้อยแล้ว`, 'success');
+            showToast(`อนุมัติด่วนออเดอร์ #${order.id} และส่งโค้ดจริงขึ้น Firebase เรียบร้อยแล้ว`, 'success');
         }
     </script>
 
