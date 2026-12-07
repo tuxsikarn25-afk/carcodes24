@@ -227,6 +227,63 @@
             </div>
         </div>
 
+<!-- กล่องเหรียญสะสมตามเบอร์โทร & เติมเหรียญ / แลกโค้ดทันที -->
+        <div id="coin-wallet-store-box" class="mb-6 rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-950/85 via-slate-900/90 to-emerald-950/85 border border-amber-400/45 shadow-xl space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-amber-400/20 pb-3">
+                <div class="space-y-0.5">
+                    <div class="inline-flex items-center gap-1.5 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                        <i data-lucide="coins" class="w-4 h-4"></i> ระบบเหรียญสะสม & แลกโค้ดทันที
+                    </div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">เติมเหรียญเข้าเบอร์โทร แล้วกด "แลกโค้ดทันที" รับโค้ดได้เลย</h2>
+                    <p class="text-xs text-blue-100/80">กรอกเบอร์โทรเพื่อเช็กเหรียญคงเหลือ ส่งคำขอเติมเหรียญพร้อมแนบสลิปให้แอดมินอนุมัติ หรือกดแลกโค้ดทันทีเมื่อมีเหรียญพอ</p>
+                </div>
+                <div class="bg-slate-950/90 border border-amber-400/40 rounded-xl px-4 py-2.5 text-right shrink-0">
+                    <div class="text-[11px] text-amber-200/80">เหรียญคงเหลือของเบอร์นี้</div>
+                    <div id="wallet-coins-balance" class="text-2xl font-extrabold text-amber-300">0 เหรียญ</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end text-xs">
+                <div class="lg:col-span-4">
+                    <label class="block text-amber-200/90 font-semibold mb-1">เบอร์โทรศัพท์รับเหรียญ & รับโค้ด</label>
+                    <input type="tel" id="wallet-phone-input" oninput="onWalletPhoneInput(this.value)" placeholder="เช่น 0812345678"
+                        class="w-full bg-slate-950 border border-amber-400/35 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-white font-mono outline-none">
+                </div>
+                <div class="lg:col-span-3">
+                    <label class="block text-amber-200/90 font-semibold mb-1">จำนวนเหรียญที่ต้องการเติม (1 บาท = 1 เหรียญ)</label>
+                    <select id="wallet-topup-amount" class="w-full bg-slate-950 border border-amber-400/35 focus:border-amber-300 rounded-xl px-3 py-2.5 text-white outline-none">
+                        <option value="50">เติม 50 เหรียญ (฿50)</option>
+                        <option value="100" selected>เติม 100 เหรียญ (฿100)</option>
+                        <option value="150">เติม 150 เหรียญ (฿150)</option>
+                        <option value="300">เติม 300 เหรียญ (฿300)</option>
+                        <option value="500">เติม 500 เหรียญ (฿500)</option>
+                    </select>
+                </div>
+                <div class="lg:col-span-5 flex flex-wrap sm:flex-nowrap gap-2">
+                    <button type="button" onclick="openCoinTopupModal()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold shadow transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> แนบสลิปขออนุมัติเติมเหรียญ
+                    </button>
+                    <button type="button" onclick="redeemSelectedCarWithCoins()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold shadow transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="zap" class="w-4 h-4"></i> แลกโค้ดทันที
+                    </button>
+                </div>
+            </div>
+
+            <!-- แสดงผลโค้ดล่าสุดที่แลกด้วยเหรียญทันที -->
+            <div id="instant-redeemed-code-box" class="hidden bg-emerald-950/60 border border-emerald-400/50 rounded-xl p-3.5 text-xs space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-emerald-300 flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> แลกโค้ดสำเร็จแล้ว! รับโค้ดทันที
+                    </span>
+                    <button type="button" onclick="copyInstantRedeemedCode()" id="instant-redeemed-copy-btn" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px]">คัดลอกโค้ด</button>
+                </div>
+                <div id="instant-redeemed-detail" class="text-emerald-100"></div>
+                <div id="instant-redeemed-code-value" class="font-mono text-base font-extrabold text-amber-300 bg-slate-950 px-3 py-2 rounded-lg border border-emerald-400/35 select-all"></div>
+            </div>
+
+            <!-- รายการคำขอเติมเหรียญของเบอร์นี้ -->
+            <div id="wallet-my-topups-list" class="space-y-1.5"></div>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <!-- Left Column: ขั้นตอนที่ 1 และ รายการโค้ดรถ -->
             <div class="lg:col-span-8 space-y-6">
@@ -610,6 +667,38 @@
                         <!-- Render via JS -->
                     </div>
                 </div>
+            </div>
+        </div>
+
+<!-- ระบบอนุมัติเติมเหรียญเข้าเบอร์โทรลูกค้า & เติมเหรียญด่วนโดยแอดมิน -->
+        <div class="bg-roblox-card/95 border border-amber-400/40 p-5 rounded-2xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-400/20 pb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="coins" class="w-5 h-5 text-amber-300"></i> ระบบอนุมัติเติมเหรียญ & เติมเหรียญให้เบอร์ลูกค้า
+                    </h2>
+                    <p class="text-[11px] text-blue-100/80 mt-0.5">ตรวจสลิปและกดอนุมัติเติมเหรียญเข้าเบอร์ลูกค้า หรือกรอกเบอร์เพื่อเติม/ปรับเหรียญให้โดยตรง ลูกค้าจะนำไปกด "แลกโค้ดทันที" ได้เลย</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 bg-slate-900/90 p-3.5 rounded-xl border border-blue-500/25 text-xs items-end">
+                <div class="md:col-span-4">
+                    <label class="block text-gray-200 mb-1">เบอร์โทรลูกค้า</label>
+                    <input type="tel" id="admin-manual-coin-phone" placeholder="เช่น 0812345678" class="w-full bg-slate-950 border border-blue-500/30 rounded-xl px-3 py-2 text-white font-mono outline-none focus:border-amber-400">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-gray-200 mb-1">จำนวนเหรียญที่ต้องการเพิ่ม</label>
+                    <input type="number" id="admin-manual-coin-amount" value="100" min="1" class="w-full bg-slate-950 border border-blue-500/30 rounded-xl px-3 py-2 text-amber-300 font-bold outline-none focus:border-amber-400">
+                </div>
+                <div class="md:col-span-5 flex gap-2">
+                    <button type="button" onclick="adminAddCoinsToPhone()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold transition">
+                        + เติมเหรียญให้เบอร์นี้
+                    </button>
+                </div>
+            </div>
+
+            <div id="admin-coin-topups-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                <!-- Render via JS -->
             </div>
         </div>
 
@@ -1119,6 +1208,41 @@
         </div>
     </div>
 
+<!-- ========================================================== -->
+    <!-- MODAL: แนบสลิปขออนุมัติเติมเหรียญเข้าเบอร์โทร           -->
+    <!-- ========================================================== -->
+    <div id="coin-topup-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="closeCoinTopupModal()">
+        <div class="bg-roblox-card border border-amber-400/50 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl relative my-auto space-y-4 text-xs" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-amber-400/20 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">COIN TOP-UP APPROVAL</span>
+                    <h3 class="text-lg font-extrabold text-white">โอนเงิน & แนบสลิปขออนุมัติเติมเหรียญ</h3>
+                </div>
+                <button onclick="closeCoinTopupModal()" class="text-gray-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-900/90 border border-amber-400/30 rounded-xl p-3.5 space-y-1.5">
+                <div class="flex justify-between"><span class="text-gray-300">เบอร์โทรรับเหรียญ:</span><span id="coin-modal-phone" class="font-mono font-bold text-cyan-300">-</span></div>
+                <div class="flex justify-between"><span class="text-gray-300">จำนวนเหรียญที่จะได้รับ:</span><span id="coin-modal-coins" class="font-extrabold text-amber-300 text-sm">0 เหรียญ</span></div>
+                <div class="flex justify-between"><span class="text-gray-300">ยอดโอน:</span><span id="coin-modal-baht" class="font-extrabold text-emerald-300 text-base">฿0</span></div>
+                <div id="coin-modal-acc-info" class="pt-1 border-t border-slate-800 text-[11px] text-amber-200/90"></div>
+            </div>
+
+            <div>
+                <label class="block text-white font-bold mb-1.5">แนบรูปสลิปโอนเงินเติมเหรียญ <span class="text-rose-400">*</span></label>
+                <input type="file" id="coin-topup-slip-input" accept="image/*" onchange="handleCoinTopupSlipChange(event)"
+                    class="w-full bg-slate-950 border border-amber-400/35 rounded-xl p-2 text-gray-200 text-xs">
+                <img id="coin-topup-slip-preview" src="" alt="Coin Slip Preview" class="hidden mt-2 max-h-40 mx-auto rounded-xl border border-amber-400/30 object-contain">
+            </div>
+
+            <button type="button" onclick="submitCoinTopupRequest()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+                ส่งสลิปรอแอดมินอนุมัติเหรียญ
+            </button>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
 
@@ -1539,6 +1663,8 @@
                     qrImage: a.qrImage || ''
                 })),
                 customerAccounts: customerAccounts,
+                phoneWallets: state.phoneWallets || {},
+                coinTopupRequests: state.coinTopupRequests || [],
                 orders: state.orders,
                 adminOnline: state.adminOnline,
                 autoDelivery: false,
@@ -1626,6 +1752,12 @@
                     }
                 }
 
+                if (cloudData.phoneWallets && typeof cloudData.phoneWallets === 'object') {
+                    state.phoneWallets = { ...(state.phoneWallets || {}), ...cloudData.phoneWallets };
+                }
+                if (Array.isArray(cloudData.coinTopupRequests)) {
+                    state.coinTopupRequests = cloudData.coinTopupRequests;
+                }
                 if (Array.isArray(cloudData.orders)) {
                     const cleanedOrders = cloudData.orders.filter(
                         o => o && o.id !== 'ORD-9012' && o.customerContact !== 'demo@carcodes24h.com'
@@ -1676,6 +1808,7 @@
                 updateCustomerAuthUI();
                 renderCarCodes();
                 updateCartAndSummary();
+            renderCoinWalletWidget();
                 if (state.currentView === 'admin') renderAdminDashboard();
                 if (state.currentView === 'customer-orders') renderCustomerOrdersPage();
             } finally {
@@ -1724,6 +1857,342 @@
                     : 'เปลี่ยนสถานะแอดมินเป็น "ออฟไลน์" แล้ว (ซิงก์ Firebase ทันที)',
                 'info'
             );
+        }
+
+// ==========================================================
+        // COIN WALLET & INSTANT REDEEM SYSTEM (BY PHONE)
+        // ==========================================================
+        if (!state.phoneWallets || typeof state.phoneWallets !== 'object') {
+            state.phoneWallets = {};
+        }
+        if (!Array.isArray(state.coinTopupRequests)) {
+            state.coinTopupRequests = [];
+        }
+        let pendingCoinSlipData = '';
+        let pendingCoinSlipName = '';
+        let lastRedeemedCodeValue = '';
+
+        function getPhoneCoinBalance(phoneRaw) {
+            const p = cleanPhoneDigits(phoneRaw);
+            if (!p || p.length < 6) return 0;
+            return Math.max(0, Number(state.phoneWallets?.[p] || 0));
+        }
+
+        function setPhoneCoinBalance(phoneRaw, nextBalance) {
+            const p = cleanPhoneDigits(phoneRaw);
+            if (!p || p.length < 6) return;
+            if (!state.phoneWallets) state.phoneWallets = {};
+            state.phoneWallets[p] = Math.max(0, Math.round(Number(nextBalance) || 0));
+        }
+
+        function onWalletPhoneInput(val) {
+            const digits = cleanPhoneDigits(val);
+            const buyerPhoneEl = document.getElementById('car-buyer-phone');
+            const lookupEl = document.getElementById('customer-order-lookup-input');
+            if (buyerPhoneEl && buyerPhoneEl.value !== digits) buyerPhoneEl.value = digits;
+            if (lookupEl && lookupEl.value !== digits) lookupEl.value = digits;
+            renderCoinWalletWidget();
+        }
+
+        function renderCoinWalletWidget() {
+            const walletInput = document.getElementById('wallet-phone-input');
+            const lookupInput = document.getElementById('customer-order-lookup-input');
+            const buyerPhoneInput = document.getElementById('car-buyer-phone');
+
+            const activePhone = cleanPhoneDigits(
+                walletInput?.value || buyerPhoneInput?.value || lookupInput?.value || ''
+            );
+
+            if (walletInput && walletInput.value !== activePhone && document.activeElement !== walletInput) {
+                walletInput.value = activePhone;
+            }
+
+            const balEl = document.getElementById('wallet-coins-balance');
+            const coins = getPhoneCoinBalance(activePhone);
+            if (balEl) {
+                balEl.textContent = `${coins.toLocaleString()} เหรียญ`;
+            }
+
+            const topupsEl = document.getElementById('wallet-my-topups-list');
+            if (!topupsEl) return;
+
+            if (!activePhone || activePhone.length < 6) {
+                topupsEl.innerHTML = `<div class="text-[11px] text-amber-200/75">กรอกเบอร์โทรเพื่อดูยอดเหรียญสะสมและสถานะการอนุมัติเติมเหรียญของเบอร์นั้น</div>`;
+                return;
+            }
+
+            const myTopups = (state.coinTopupRequests || []).filter(t => cleanPhoneDigits(t.phone) === activePhone);
+            if (myTopups.length === 0) {
+                topupsEl.innerHTML = '';
+                return;
+            }
+
+            topupsEl.innerHTML = myTopups.slice(0, 4).map(t => {
+                const isApproved = t.status === 'อนุมัติแล้ว';
+                const isRejected = t.status === 'ปฏิเสธ';
+                const badgeClass = isApproved
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                    : (isRejected ? 'bg-rose-500/20 text-rose-300 border-rose-400/40' : 'bg-amber-500/20 text-amber-200 border-amber-400/40');
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-950/85 border border-slate-800 rounded-xl px-3 py-2 text-[11px]">
+                        <div class="truncate">
+                            <span class="font-bold text-amber-300">+${t.coins} เหรียญ</span>
+                            <span class="text-gray-300"> • ฿${t.amount} • ${t.time || ''}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full border font-bold ${badgeClass} shrink-0">${t.status}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openCoinTopupModal() {
+            const phone = cleanPhoneDigits(
+                document.getElementById('wallet-phone-input')?.value ||
+                document.getElementById('car-buyer-phone')?.value ||
+                document.getElementById('customer-order-lookup-input')?.value ||
+                ''
+            );
+            if (!phone || phone.length < 9) {
+                showToast('กรุณากรอกเบอร์โทรศัพท์ก่อนขอเติมเหรียญ', 'error');
+                document.getElementById('wallet-phone-input')?.focus();
+                return;
+            }
+
+            const coins = parseInt(document.getElementById('wallet-topup-amount')?.value || '100', 10);
+            const activeAcc = getActiveReceivingAccounts()[0] || receivingAccounts[0];
+
+            pendingCoinSlipData = '';
+            pendingCoinSlipName = '';
+            const fileEl = document.getElementById('coin-topup-slip-input');
+            if (fileEl) fileEl.value = '';
+            const prevEl = document.getElementById('coin-topup-slip-preview');
+            if (prevEl) {
+                prevEl.src = '';
+                prevEl.classList.add('hidden');
+            }
+
+            document.getElementById('coin-modal-phone').textContent = phone;
+            document.getElementById('coin-modal-coins').textContent = `${coins} เหรียญ`;
+            document.getElementById('coin-modal-baht').textContent = `฿${coins}`;
+            document.getElementById('coin-modal-acc-info').textContent = activeAcc
+                ? `โอนเข้า: ${activeAcc.bankName} • ${activeAcc.accountNumber} (${activeAcc.accountHolder})`
+                : 'โอนเข้าบัญชีหลักของร้าน';
+
+            document.getElementById('coin-topup-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCoinTopupModal() {
+            document.getElementById('coin-topup-modal').classList.add('hidden');
+        }
+
+        async function handleCoinTopupSlipChange(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            const raw = await readFileAsDataUrl(file);
+            const compressed = await compressImageDataUrl(raw, 900, 0.78);
+            pendingCoinSlipData = compressed;
+            pendingCoinSlipName = file.name || 'coin-slip.jpg';
+            const prevEl = document.getElementById('coin-topup-slip-preview');
+            if (prevEl) {
+                prevEl.src = compressed;
+                prevEl.classList.remove('hidden');
+            }
+        }
+
+        function submitCoinTopupRequest() {
+            const phone = cleanPhoneDigits(document.getElementById('coin-modal-phone')?.textContent || '');
+            const coins = parseInt(document.getElementById('wallet-topup-amount')?.value || '100', 10);
+            if (!phone || phone.length < 9) {
+                showToast('เบอร์โทรไม่ถูกต้อง', 'error');
+                return;
+            }
+            if (!pendingCoinSlipData) {
+                showToast('กรุณาแนบรูปสลิปโอนเงินก่อนส่งคำขอเติมเหรียญ', 'error');
+                return;
+            }
+
+            const reqItem = {
+                id: 'TOP-' + Date.now().toString(36).toUpperCase(),
+                phone,
+                coins,
+                amount: coins,
+                slipImage: pendingCoinSlipData,
+                slipName: pendingCoinSlipName,
+                status: 'รอแอดมินอนุมัติเหรียญ',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+            };
+
+            state.coinTopupRequests.unshift(reqItem);
+            persistData(true);
+            closeCoinTopupModal();
+            renderCoinWalletWidget();
+            renderAdminCoinTopups();
+            showToast(`ส่งคำขอเติม ${coins} เหรียญให้เบอร์ ${phone} เรียบร้อยแล้ว รอแอดมินอนุมัติ`, 'success');
+        }
+
+        function redeemSelectedCarWithCoins() {
+            const phone = cleanPhoneDigits(
+                document.getElementById('wallet-phone-input')?.value ||
+                document.getElementById('car-buyer-phone')?.value ||
+                document.getElementById('customer-order-lookup-input')?.value ||
+                ''
+            );
+            if (!phone || phone.length < 9) {
+                showToast('กรุณากรอกเบอร์โทรศัพท์ก่อนแลกโค้ดทันที', 'error');
+                document.getElementById('wallet-phone-input')?.focus();
+                return;
+            }
+
+            const car = carProducts.find(c => c.id === state.selectedCarId) || carProducts[0];
+            if (!car) {
+                showToast('ไม่พบรุ่นรถที่เลือก', 'error');
+                return;
+            }
+            if (!Array.isArray(car.codes) || car.codes.length === 0) {
+                showToast(`โค้ดรถรุ่น "${car.name}" หมดสต็อกแล้ว`, 'error');
+                return;
+            }
+
+            const costCoins = Math.max(1, Math.round(Number(car.price) || 0));
+            const currentCoins = getPhoneCoinBalance(phone);
+            if (currentCoins < costCoins) {
+                showToast(`เหรียญไม่พอ! มี ${currentCoins} เหรียญ แต่รุ่นนี้ใช้ ${costCoins} เหรียญ`, 'error');
+                return;
+            }
+
+            const deliveredCode = car.codes.shift();
+            setPhoneCoinBalance(phone, currentCoins - costCoins);
+
+            const robloxName = (document.getElementById('car-buyer-name')?.value || state.carBuyerName || phone).trim();
+            const orderId = generateUniqueOrderId();
+            const category = inferCarCategory(car.name, car.category);
+
+            state.orders.unshift({
+                id: orderId,
+                customerPhone: phone,
+                customerAccountId: 'coin-wallet-' + phone,
+                customerContact: phone,
+                customer: robloxName,
+                itemsSummary: `[${category}] ${car.name} x1 (แลกด้วยเหรียญ)`,
+                orderItems: [{
+                    carId: car.id,
+                    name: car.name,
+                    category,
+                    image: car.image || '',
+                    qty: 1
+                }],
+                receivingAccountLabel: `เหรียญสะสม (-${costCoins} เหรียญ)`,
+                price: costCoins,
+                status: 'จัดส่งสำเร็จ',
+                deliveredCodes: [deliveredCode],
+                deliveredAssignments: [{
+                    carId: car.id,
+                    name: car.name,
+                    category,
+                    qty: 1,
+                    codes: [deliveredCode]
+                }],
+                adminNote: 'แลกโค้ดด้วยเหรียญสะสมอัตโนมัติ',
+                time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+                approvedAt: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+            });
+
+            lastRedeemedCodeValue = deliveredCode;
+            const box = document.getElementById('instant-redeemed-code-box');
+            const detail = document.getElementById('instant-redeemed-detail');
+            const codeVal = document.getElementById('instant-redeemed-code-value');
+            if (box && detail && codeVal) {
+                box.classList.remove('hidden');
+                detail.textContent = `เบอร์ ${phone} • รุ่น: ${car.name} • หัก ${costCoins} เหรียญ (คงเหลือ ${getPhoneCoinBalance(phone)} เหรียญ)`;
+                codeVal.textContent = deliveredCode;
+            }
+
+            persistData(true);
+            renderCarCodes();
+            updateCartAndSummary();
+            renderCoinWalletWidget();
+            renderAdminDashboard();
+            showToast(`แลกโค้ด "${car.name}" สำเร็จ! ได้รับโค้ด: ${deliveredCode}`, 'success');
+        }
+
+        function copyInstantRedeemedCode() {
+            if (!lastRedeemedCodeValue) return;
+            copyText(lastRedeemedCodeValue);
+        }
+
+        function adminAddCoinsToPhone() {
+            const phone = cleanPhoneDigits(document.getElementById('admin-manual-coin-phone')?.value || '');
+            const addCoins = parseInt(document.getElementById('admin-manual-coin-amount')?.value || '0', 10);
+            if (!phone || phone.length < 9) {
+                showToast('กรุณากรอกเบอร์โทรลูกค้าให้ถูกต้อง', 'error');
+                return;
+            }
+            if (!addCoins || addCoins <= 0) {
+                showToast('กรุณาระบุจำนวนเหรียญที่ต้องการเพิ่ม', 'error');
+                return;
+            }
+            const nextBal = getPhoneCoinBalance(phone) + addCoins;
+            setPhoneCoinBalance(phone, nextBal);
+            persistData(true);
+            renderCoinWalletWidget();
+            renderAdminCoinTopups();
+            showToast(`เติม +${addCoins} เหรียญให้เบอร์ ${phone} แล้ว (ยอดรวม ${nextBal} เหรียญ)`, 'success');
+        }
+
+        function approveCoinTopupRequest(reqId) {
+            const req = (state.coinTopupRequests || []).find(r => r.id === reqId);
+            if (!req || req.status === 'อนุมัติแล้ว') return;
+            const p = cleanPhoneDigits(req.phone);
+            const nextBal = getPhoneCoinBalance(p) + Number(req.coins || 0);
+            setPhoneCoinBalance(p, nextBal);
+            req.status = 'อนุมัติแล้ว';
+            req.approvedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+            persistData(true);
+            renderCoinWalletWidget();
+            renderAdminCoinTopups();
+            showToast(`อนุมัติเติม +${req.coins} เหรียญให้เบอร์ ${p} เรียบร้อยแล้ว`, 'success');
+        }
+
+        function rejectCoinTopupRequest(reqId) {
+            const req = (state.coinTopupRequests || []).find(r => r.id === reqId);
+            if (!req) return;
+            req.status = 'ปฏิเสธ';
+            persistData(true);
+            renderCoinWalletWidget();
+            renderAdminCoinTopups();
+            showToast('ปฏิเสธคำขอเติมเหรียญแล้ว', 'info');
+        }
+
+        function renderAdminCoinTopups() {
+            const listEl = document.getElementById('admin-coin-topups-list');
+            if (!listEl) return;
+            const items = state.coinTopupRequests || [];
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-gray-400 py-3 text-center">ยังไม่มีคำขอเติมเหรียญจากลูกค้า</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map(item => {
+                const isDone = item.status === 'อนุมัติแล้ว';
+                const isRej = item.status === 'ปฏิเสธ';
+                return `
+                    <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div class="flex items-center gap-3">
+                            ${item.slipImage ? `<img src="${item.slipImage}" alt="สลิปเติมเหรียญ" class="w-11 h-14 rounded-lg object-cover border border-amber-400/40 shrink-0">` : ''}
+                            <div>
+                                <div class="font-bold text-white">เบอร์ <span class="font-mono text-cyan-300">${cleanPhoneDigits(item.phone)}</span> • ขอเติม <span class="text-amber-300 font-extrabold">+${item.coins} เหรียญ</span> (฿${item.amount})</div>
+                                <div class="text-[11px] text-gray-400">เวลา ${item.time || '-'} • สถานะ: <span class="${isDone ? 'text-emerald-300 font-bold' : (isRej ? 'text-rose-300' : 'text-amber-200 font-bold')}">${item.status}</span></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${!isDone && !isRej ? `
+                                <button type="button" onclick="approveCoinTopupRequest('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] transition">อนุมัติเติมเหรียญ</button>
+                                <button type="button" onclick="rejectCoinTopupRequest('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 text-rose-200 font-semibold text-[11px] transition">ปฏิเสธ</button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         function updateAdminOnlineStatusUI() {
@@ -3526,6 +3995,7 @@
             document.getElementById('stat-stock').textContent = `${totalStock} โค้ด`;
 
             renderReceivingAccountsAdmin();
+            renderAdminCoinTopups();
             renderAdminDevicesList();
 
             const carSelect = document.getElementById('admin-car-select');
