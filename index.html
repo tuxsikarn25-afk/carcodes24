@@ -906,7 +906,7 @@
                     ล้างเครื่องแอดมินที่เต็มทั้งหมดทันที
                 </button>
             </div>
-            <input type="password" id="admin-login-pass" onkeydown="if(event.key==='Enter') verifyAdminLogin()" placeholder="กรอกรหัสผ่านแอดมิน (เริ่มต้น: 123)" class="w-full bg-white border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-3 text-center text-slate-800 text-sm outline-none mb-3">
+            <input type="password" id="admin-login-pass" onkeydown="if(event.key==='Enter') verifyAdminLogin()" placeholder="กรอกรหัสผ่านแอดมิน" class="w-full bg-white border border-sky-200 focus:border-sky-400 rounded-2xl px-4 py-3 text-center text-slate-800 text-sm outline-none mb-3">
             <button onclick="verifyAdminLogin()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-900 font-extrabold text-sm transition">
                 เข้าสู่ระบบหลังบ้าน
             </button>
@@ -1048,6 +1048,43 @@
                 : { carProducts: carsList };
             fullPayload.carProducts = carsList;
             return await window.pushStoreToFirebase(fullPayload, { scope: 'cars' });
+        };
+
+        window.pushAdminPasswordToFirebase = async function(newPassword) {
+            try {
+                setFirebaseSyncBadge('syncing', 'กำลังบันทึกรหัสผ่านแอดมินใหม่ขึ้น Firebase...');
+                const cleanPw = String(newPassword || '').trim();
+                await Promise.all([
+                    update(ref(db, `${ROOT_PATH}/settings`), {
+                        adminPassword: cleanPw,
+                        updatedAt: Date.now()
+                    }),
+                    update(storeRootRef, {
+                        adminPassword: cleanPw,
+                        updatedAt: Date.now()
+                    })
+                ]);
+                setFirebaseSyncBadge('connected', 'บันทึกรหัสผ่านแอดมินใหม่ขึ้น Firebase แล้ว');
+                return true;
+            } catch (err) {
+                console.error('Firebase adminPassword write error:', err);
+                setFirebaseSyncBadge('offline', 'บันทึกรหัสผ่านขึ้น Firebase ไม่สำเร็จ');
+                return false;
+            }
+        };
+
+        window.fetchLatestAdminPasswordFromFirebase = async function() {
+            try {
+                const [settingsSnap, rootPassSnap] = await Promise.all([
+                    get(ref(db, `${ROOT_PATH}/settings/adminPassword`)),
+                    get(ref(db, `${ROOT_PATH}/adminPassword`))
+                ]);
+                const val = settingsSnap.exists() ? settingsSnap.val() : (rootPassSnap.exists() ? rootPassSnap.val() : null);
+                return val !== null && val !== undefined && String(val).trim() !== '' ? String(val).trim() : null;
+            } catch (err) {
+                console.warn('Could not fetch latest adminPassword from Firebase:', err);
+                return null;
+            }
         };
 
         function normalizeCloudSnapshot(raw) {
@@ -1535,7 +1572,7 @@
             const phoneInp = document.getElementById('cust-phone-input');
             const nickInp = document.getElementById('cust-nickname-input');
             if (phoneInp) phoneInp.value = state.currentPhone || remembered?.phone || '';
-            if (nickInp) nickInp.value = state.carBuyerName || remembered?.nickname || '';
+            if (nickInp) nickInp.value = state.currentPhone ? (state.carBuyerName || '') : '';
             document.getElementById('customer-auth-modal').classList.remove('hidden');
             lucide.createIcons();
             setTimeout(() => phoneInp && phoneInp.focus(), 80);
@@ -1560,9 +1597,9 @@
             if (nick) {
                 state.carBuyerName = nick;
                 document.getElementById('car-buyer-name').value = nick;
-            } else if (wallet?.nickname && !state.carBuyerName) {
-                state.carBuyerName = wallet.nickname;
-                document.getElementById('car-buyer-name').value = wallet.nickname;
+            } else {
+                state.carBuyerName = wallet?.nickname || '';
+                document.getElementById('car-buyer-name').value = state.carBuyerName;
             }
 
             saveRememberedPhone(cleanPhone, state.carBuyerName || wallet?.nickname || '');
@@ -2286,19 +2323,29 @@
             document.getElementById('admin-login-modal').classList.add('hidden');
         }
 
-        function verifyAdminLogin() {
+        async function verifyAdminLogin() {
             const inputPass = document.getElementById('admin-login-pass').value.trim();
+            if (!inputPass) {
+                showToast('กรุณากรอกรหัสผ่านแอดมิน', 'error');
+                return;
+            }
+
+            // ดึงรหัสผ่านล่าสุดจาก Firebase ก่อนตรวจสอบเสมอ เพื่อให้จำรหัสใหม่ข้ามเครื่องและหลังรีเฟรชได้ 100%
+            if (typeof window.fetchLatestAdminPasswordFromFirebase === 'function') {
+                const cloudPass = await window.fetchLatestAdminPasswordFromFirebase();
+                if (cloudPass) {
+                    state.adminPassword = cloudPass;
+                    saveLocalCacheOnly();
+                }
+            }
+
             const activePassword = state.adminPassword !== undefined && state.adminPassword !== null && String(state.adminPassword).trim() !== ''
                 ? String(state.adminPassword).trim()
                 : DEFAULT_ADMIN_PASSWORD;
 
-            if (inputPass !== activePassword && inputPass !== DEFAULT_ADMIN_PASSWORD) {
-                showToast('รหัสผ่านแอดมินไม่ถูกต้อง (รหัสเริ่มต้นคือ 123)', 'error');
+            if (inputPass !== activePassword) {
+                showToast('รหัสผ่านแอดมินไม่ถูกต้อง กรุณากรอกรหัสผ่านล่าสุดที่ตั้งไว้', 'error');
                 return;
-            }
-
-            if (inputPass === DEFAULT_ADMIN_PASSWORD && activePassword !== DEFAULT_ADMIN_PASSWORD) {
-                state.adminPassword = DEFAULT_ADMIN_PASSWORD;
             }
 
             const idx = authorizedAdminDevices.findIndex(d => d.deviceId === currentDeviceId);
@@ -2844,15 +2891,24 @@
             showToast('คืนค่าแพ็กเกจปุ่มเติมเหรียญเป็น 20 / 50 / 100 / 300 แล้ว', 'info');
         }
 
-        function adminSavePassword() {
+        async function adminSavePassword() {
             const pw = document.getElementById('admin-password-input').value.trim();
             if (!pw) {
                 showToast('รหัสผ่านแอดมินห้ามเว้นว่าง', 'error');
                 return;
             }
             state.adminPassword = pw;
+            saveLocalCacheOnly();
+            let cloudOk = false;
+            if (typeof window.pushAdminPasswordToFirebase === 'function') {
+                cloudOk = await window.pushAdminPasswordToFirebase(pw);
+            }
             persistData(true);
-            showToast('บันทึกรหัสผ่านแอดมินใหม่เรียบร้อยแล้ว', 'success');
+            if (cloudOk) {
+                showToast(`บันทึกรหัสผ่านแอดมินใหม่ (${escapeHtml(pw)}) ลง Firebase เรียบร้อยแล้ว`, 'success');
+            } else {
+                showToast('บันทึกรหัสผ่านในเครื่องแล้ว แต่ซิงก์ขึ้น Firebase ไม่สำเร็จ กรุณาลองกดบันทึกอีกครั้ง', 'error');
+            }
         }
 
         function adminResetAllData() {
