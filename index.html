@@ -560,7 +560,7 @@
     </footer>
 
     <!-- MODAL: ดูรูปสลิปใหญ่ -->
-    <div id="slip-lightbox-modal" onclick="closeSlipLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="slip-lightbox-modal" onclick="closeSlipLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-[2px] flex items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-sky-50 border border-sky-200 rounded-3xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-3">
             <div class="flex items-center justify-between gap-2 border-b border-sky-200 pb-2.5">
                 <div>
@@ -576,7 +576,7 @@
     </div>
 
     <!-- MODAL: กรอกเบอร์โทรศัพท์ -->
-    <div id="customer-auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="customer-auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
         <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-sm w-full p-5 shadow-2xl relative">
             <button onclick="closeCustomerAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -591,7 +591,7 @@
     </div>
 
     <!-- MODAL: เติมเหรียญ -->
-    <div id="topup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="topup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-lg w-full p-5 shadow-2xl relative my-auto space-y-3.5">
             <button onclick="closeTopupModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -641,7 +641,7 @@
     </div>
 
     <!-- DRAWER: ตะกร้าสินค้า -->
-    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-xs flex justify-end">
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-[2px] flex justify-end">
         <div class="bg-sky-50 border-l border-sky-200 w-full max-w-md h-full p-5 flex flex-col justify-between shadow-2xl">
             <div class="flex items-center justify-between border-b border-sky-200 pb-3">
                 <h3 class="text-base font-bold text-slate-800">ตะกร้าสินค้า</h3>
@@ -667,7 +667,7 @@
     </div>
 
     <!-- MODAL: ล็อกอินแอดมิน -->
-    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4">
         <div class="bg-sky-50 border border-sky-200 rounded-3xl max-w-xs w-full p-5 shadow-2xl relative text-center space-y-3">
             <button onclick="closeAdminLoginModal()" class="absolute top-3.5 right-3.5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
             <h3 class="text-base font-extrabold text-slate-800">แอดมิน</h3>
@@ -755,34 +755,40 @@
                 };
 
                 const scope = options.scope || 'all';
+                const nowTs = Date.now();
                 if (scope === 'cars') {
-                    await set(ref(db, `${ROOT_PATH}/carProductsMap`), carsMap);
-                    await set(ref(db, `${ROOT_PATH}/carProducts`), clean.carProducts || []);
-                    await update(ref(db, `${ROOT_PATH}/settings`), { updatedAt: Date.now() });
+                    await update(storeRootRef, {
+                        carProductsMap: carsMap,
+                        carProducts: clean.carProducts || [],
+                        'settings/updatedAt': nowTs,
+                        updatedAt: nowTs
+                    });
                 } else if (scope === 'wallets') {
-                    await set(ref(db, `${ROOT_PATH}/customerWalletsMap`), walletsMap);
-                    await set(ref(db, `${ROOT_PATH}/customerWallets`), clean.customerWallets || []);
+                    await update(storeRootRef, {
+                        customerWalletsMap: walletsMap,
+                        customerWallets: clean.customerWallets || [],
+                        'settings/updatedAt': nowTs,
+                        updatedAt: nowTs
+                    });
                 } else {
-                    await Promise.all([
-                        set(ref(db, `${ROOT_PATH}/carProductsMap`), carsMap),
-                        set(ref(db, `${ROOT_PATH}/carProducts`), clean.carProducts || []),
-                        set(ref(db, `${ROOT_PATH}/customerWalletsMap`), walletsMap),
-                        set(ref(db, `${ROOT_PATH}/customerWallets`), clean.customerWallets || []),
-                        set(ref(db, `${ROOT_PATH}/topupRequestsMap`), topupsMap),
-                        set(ref(db, `${ROOT_PATH}/topupRequests`), clean.topupRequests || []),
-                        set(ref(db, `${ROOT_PATH}/ordersMap`), ordersMap),
-                        set(ref(db, `${ROOT_PATH}/orders`), clean.orders || []),
-                        set(ref(db, `${ROOT_PATH}/receivingAccountsMap`), accountsMap),
-                        set(ref(db, `${ROOT_PATH}/receivingAccounts`), clean.receivingAccounts || []),
-                        set(ref(db, `${ROOT_PATH}/settings`), settingsData),
-                        update(storeRootRef, {
-                            adminOnline: settingsData.adminOnline,
-                            adminPassword: settingsData.adminPassword,
-                            topupPackages: settingsData.topupPackages,
-                            authorizedAdminDevices: settingsData.authorizedAdminDevices,
-                            updatedAt: Date.now()
-                        })
-                    ]);
+                    await update(storeRootRef, {
+                        carProductsMap: carsMap,
+                        carProducts: clean.carProducts || [],
+                        customerWalletsMap: walletsMap,
+                        customerWallets: clean.customerWallets || [],
+                        topupRequestsMap: topupsMap,
+                        topupRequests: clean.topupRequests || [],
+                        ordersMap: ordersMap,
+                        orders: clean.orders || [],
+                        receivingAccountsMap: accountsMap,
+                        receivingAccounts: clean.receivingAccounts || [],
+                        settings: settingsData,
+                        adminOnline: settingsData.adminOnline,
+                        adminPassword: settingsData.adminPassword,
+                        topupPackages: settingsData.topupPackages,
+                        authorizedAdminDevices: settingsData.authorizedAdminDevices,
+                        updatedAt: nowTs
+                    });
                 }
 
                 setFirebaseSyncBadge('connected', 'บันทึกลง Firebase แล้ว');
@@ -858,6 +864,17 @@
             }
             return normalized;
         }
+
+        window.fetchLatestCarProductsFromFirebase = async function() {
+            try {
+                const snap = await get(storeRootRef);
+                if (!snap.exists()) return null;
+                const norm = normalizeCloudSnapshot(snap.val());
+                return Array.isArray(norm?.carProducts) ? norm.carProducts : null;
+            } catch (err) {
+                return null;
+            }
+        };
 
         (async function bootstrapFirebaseSync() {
             try {
@@ -1073,6 +1090,10 @@
                 .replace(/\r/g, '\\r');
         }
 
+        function escapeJsAttr(value) {
+            return escapeHtml(escapeJsSingleQuote(value));
+        }
+
         function openSlipLightbox(imgSrc, title = 'สลิป', subtitle = '') {
             if (!imgSrc) return;
             document.getElementById('slip-lightbox-img').src = imgSrc;
@@ -1169,12 +1190,21 @@
                     carProducts = cloudData.carProducts.map((car, idx) => ({
                         ...car,
                         badge: 'รุ่นรถ',
-                        codes: Array.isArray(car.codes) ? car.codes.filter(Boolean) : [],
+                        codes: Array.isArray(car.codes) ? car.codes.map(c => String(c).trim()).filter(Boolean) : [],
                         image: (car.image && String(car.image).trim()) ? car.image : (DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG)
                     }));
                     if (!carProducts.some(c => c.id === state.selectedCarId)) {
                         state.selectedCarId = carProducts[0]?.id || '';
                     }
+                    // Clamp cart quantities to available stock so UI never shows impossible counts
+                    state.cart = (Array.isArray(state.cart) ? state.cart : [])
+                        .map(item => {
+                            const found = carProducts.find(c => c.id === item.carId);
+                            const avail = found && Array.isArray(found.codes) ? found.codes.length : 0;
+                            const validQty = Math.min(Number(item.qty) || 0, avail);
+                            return validQty > 0 ? { carId: item.carId, qty: validQty } : null;
+                        })
+                        .filter(Boolean);
                 }
                 if (Array.isArray(cloudData.receivingAccounts) && cloudData.receivingAccounts.length > 0) {
                     receivingAccounts = cloudData.receivingAccounts;
@@ -1281,7 +1311,7 @@
             closeCustomerAuthModal();
             updateCustomerAuthUI();
             updateCartAndSummary();
-            showToast(`เข้าใช้งานเบอร์ ${escapeHtml(cleanPhone)} แล้ว`, 'success');
+            showToast(`เข้าใช้งานเบอร์ ${cleanPhone} แล้ว`, 'success');
         }
 
         function logoutCustomerAccount() {
@@ -1484,7 +1514,7 @@
                     renderCarCodes();
                     updateCartAndSummary();
                 };
-                card.className = `cursor-pointer rounded-2xl sm:rounded-3xl overflow-hidden border transition flex flex-col justify-between ${isSelected ? 'car-card-selected' : 'border-sky-100 bg-white/95 hover:border-sky-300 shadow-2xs'}`;
+                card.className = `cursor-pointer rounded-2xl sm:rounded-3xl overflow-hidden border transition flex flex-col justify-between ${isSelected ? 'car-card-selected' : 'border-sky-100 bg-white/95 hover:border-sky-300 shadow-sm'}`;
 
                 card.innerHTML = `
                     <div>
@@ -1803,7 +1833,7 @@
                         <div class="bg-white border border-sky-200 rounded-2xl p-3 space-y-1.5 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    ${t.slipImage ? `<img src="${escapeHtml(t.slipImage)}" onclick="openSlipByRequestId('${escapeJsSingleQuote(t.id)}')" alt="Slip" class="w-11 h-12 rounded-lg object-cover border border-sky-200 cursor-zoom-in shrink-0">` : ''}
+                                    ${t.slipImage ? `<img src="${escapeHtml(t.slipImage)}" onclick="openSlipByRequestId('${escapeJsAttr(t.id)}')" alt="Slip" class="w-11 h-12 rounded-lg object-cover border border-sky-200 cursor-zoom-in shrink-0">` : ''}
                                     <div class="min-w-0">
                                         <div class="font-bold text-slate-800 truncate">#${escapeHtml(t.id)} • ${Number(t.coins) || 0} เหรียญ</div>
                                         <div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.time)}</div>
@@ -1832,7 +1862,7 @@
                                 ${codesArr.map(c => `
                                     <div class="flex items-center justify-between bg-sky-50 px-2.5 py-1.5 rounded-xl border border-sky-200">
                                         <code class="font-mono font-bold text-emerald-700 select-all">${escapeHtml(c)}</code>
-                                        <button onclick="copyText('${escapeJsSingleQuote(c)}')" class="px-2 py-0.5 rounded-lg bg-sky-400 text-slate-900 font-bold text-[11px]">คัดลอก</button>
+                                        <button onclick="copyText('${escapeJsAttr(c)}')" class="px-2 py-0.5 rounded-lg bg-sky-400 text-slate-900 font-bold text-[11px]">คัดลอก</button>
                                     </div>
                                 `).join('')}
                             </div>
@@ -2057,7 +2087,7 @@
                             <div class="font-mono font-bold text-sky-700 truncate">${escapeHtml(w.phone)}</div>
                             <div class="text-[11px] text-amber-600 font-bold">${Number(w.coins) || 0} เหรียญ</div>
                         </div>
-                        <button type="button" onclick="fillAdminAdjustForm('${escapeJsSingleQuote(w.phone)}')" class="px-2 py-1 rounded-xl bg-amber-100 text-amber-900 font-bold text-[11px]">เลือก</button>
+                        <button type="button" onclick="fillAdminAdjustForm('${escapeJsAttr(w.phone)}')" class="px-2 py-1 rounded-xl bg-amber-100 text-amber-900 font-bold text-[11px]">เลือก</button>
                     </div>
                 `).join('');
             syncCurrentPhoneCoinsPreview();
@@ -2075,7 +2105,7 @@
                         <div class="bg-white border border-sky-200 rounded-2xl p-3.5 space-y-2 text-xs">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div class="flex items-center gap-2.5">
-                                    ${r.slipImage ? `<img src="${escapeHtml(r.slipImage)}" onclick="openSlipByRequestId('${escapeJsSingleQuote(r.id)}')" alt="Slip" class="w-12 h-14 rounded-xl object-cover border border-sky-200 cursor-zoom-in shrink-0">` : ''}
+                                    ${r.slipImage ? `<img src="${escapeHtml(r.slipImage)}" onclick="openSlipByRequestId('${escapeJsAttr(r.id)}')" alt="Slip" class="w-12 h-14 rounded-xl object-cover border border-sky-200 cursor-zoom-in shrink-0">` : ''}
                                     <div>
                                         <div class="font-bold text-slate-800">#${escapeHtml(r.id)} • <span class="font-mono text-sky-700">${escapeHtml(r.phone)}</span></div>
                                         <div class="text-amber-600 font-extrabold">${Number(r.coins) || 0} เหรียญ (฿${Number(r.amountBaht) || 0})</div>
@@ -2083,8 +2113,8 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     ${isPending
-                                        ? `<button onclick="approveTopupRequest('${escapeJsSingleQuote(r.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">อนุมัติ</button>
-                                           <button onclick="rejectTopupRequest('${escapeJsSingleQuote(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">ยกเลิก</button>`
+                                        ? `<button onclick="approveTopupRequest('${escapeJsAttr(r.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-bold">อนุมัติ</button>
+                                           <button onclick="rejectTopupRequest('${escapeJsAttr(r.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">ยกเลิก</button>`
                                         : `<span class="px-2.5 py-0.5 rounded-full font-bold ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${escapeHtml(r.status)}</span>`}
                                 </div>
                             </div>
@@ -2135,14 +2165,14 @@
                                     <input type="url" id="edit-img-${escapeHtml(c.id)}" value="${escapeHtml(imgSrc)}" class="bg-sky-50 border border-sky-200 rounded-lg px-2 py-1 text-slate-700 w-full outline-none">
                                     <label class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 cursor-pointer shrink-0">
                                         <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                                        <input type="file" accept="image/*" onchange="adminUploadExistingCarImage(event, '${escapeJsSingleQuote(c.id)}')" class="hidden">
+                                        <input type="file" accept="image/*" onchange="adminUploadExistingCarImage(event, '${escapeJsAttr(c.id)}')" class="hidden">
                                     </label>
                                 </div>
                             </div>
                         </div>
                         <div class="flex justify-end gap-1.5">
-                            <button onclick="adminSaveCarEdit('${escapeJsSingleQuote(c.id)}')" class="px-3 py-1 rounded-lg bg-sky-400 text-slate-900 font-bold">บันทึก</button>
-                            <button onclick="adminDeleteCar('${escapeJsSingleQuote(c.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">ลบ</button>
+                            <button onclick="adminSaveCarEdit('${escapeJsAttr(c.id)}')" class="px-3 py-1 rounded-lg bg-sky-400 text-slate-900 font-bold">บันทึก</button>
+                            <button onclick="adminDeleteCar('${escapeJsAttr(c.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">ลบ</button>
                         </div>
                     </div>
                 `;
@@ -2198,8 +2228,8 @@
                         <div class="text-slate-500">${escapeHtml(acc.accountHolder)}</div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="startEditReceivingAccount('${escapeJsSingleQuote(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold">แก้ไข</button>
-                        <button onclick="deleteReceivingAccount('${escapeJsSingleQuote(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">ลบ</button>
+                        <button onclick="startEditReceivingAccount('${escapeJsAttr(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold">แก้ไข</button>
+                        <button onclick="deleteReceivingAccount('${escapeJsAttr(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">ลบ</button>
                     </div>
                 </div>
             `).join('');
@@ -2268,7 +2298,7 @@
                 : authorizedAdminDevices.map((d, idx) => `
                     <div class="p-2 rounded-xl bg-white border border-sky-200 flex items-center justify-between gap-2">
                         <div class="min-w-0 truncate">เครื่อง ${idx + 1}: <code class="text-sky-700 font-mono">${escapeHtml(d.deviceId)}</code></div>
-                        <button type="button" onclick="removeAdminDeviceById('${escapeJsSingleQuote(d.deviceId)}')" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-[11px]">ลบ</button>
+                        <button type="button" onclick="removeAdminDeviceById('${escapeJsAttr(d.deviceId)}')" class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-[11px]">ลบ</button>
                     </div>
                 `).join('');
         }
@@ -2406,16 +2436,45 @@
             showToast('เพิ่มรุ่นรถแล้ว', 'success');
         }
 
-        function adminSaveCarEdit(carId) {
+        async function adminSaveCarEdit(carId) {
+            const nameEl = document.getElementById(`edit-name-${carId}`);
+            const priceEl = document.getElementById(`edit-price-${carId}`);
+            const imgEl = document.getElementById(`edit-img-${carId}`);
+            if (!nameEl || !priceEl || !imgEl) return;
+
+            const name = nameEl.value.trim();
+            const price = parseInt(priceEl.value, 10);
+            const img = imgEl.value.trim();
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อและจำนวนเหรียญให้ถูกต้อง', 'error');
+                return;
+            }
+
+            if (typeof window.fetchLatestCarProductsFromFirebase === 'function') {
+                const latestCars = await window.fetchLatestCarProductsFromFirebase();
+                if (Array.isArray(latestCars) && latestCars.length > 0) {
+                    const cloudCar = latestCars.find(c => c.id === carId);
+                    const localCar = carProducts.find(c => c.id === carId);
+                    const preservedCodes = Array.isArray(cloudCar?.codes)
+                        ? cloudCar.codes
+                        : (Array.isArray(localCar?.codes) ? localCar.codes : []);
+                    carProducts = latestCars.map((c, idx) => ({
+                        ...c,
+                        badge: 'รุ่นรถ',
+                        codes: c.id === carId ? preservedCodes : (Array.isArray(c.codes) ? c.codes : []),
+                        image: (c.image && String(c.image).trim()) ? c.image : (DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG)
+                    }));
+                }
+            }
+
             const car = carProducts.find(c => c.id === carId);
             if (!car) return;
-            const name = document.getElementById(`edit-name-${carId}`).value.trim();
-            const price = parseInt(document.getElementById(`edit-price-${carId}`).value, 10);
-            const img = document.getElementById(`edit-img-${carId}`).value.trim();
-            if (!name || isNaN(price) || price <= 0) return;
             car.name = name;
             car.price = price;
+            car.badge = 'รุ่นรถ';
             car.image = img || DEFAULT_CAR_IMG;
+            car.codes = Array.isArray(car.codes) ? car.codes.map(x => String(x).trim()).filter(Boolean) : [];
+
             persistData(true, 'cars');
             renderAdminDashboard();
             renderCarCodes();
@@ -2434,21 +2493,56 @@
             updateCartAndSummary();
         }
 
-        function adminAddCarStock() {
+        async function adminAddCarStock() {
             const carId = document.getElementById('admin-car-select').value;
             const raw = document.getElementById('admin-new-codes').value.trim();
-            if (!raw) return;
-            const newCodes = raw.split('\n').map(c => c.trim()).filter(Boolean);
-            const car = carProducts.find(c => c.id === carId);
-            if (car && newCodes.length > 0) {
-                car.codes = [...(car.codes || []), ...newCodes];
-                document.getElementById('admin-new-codes').value = '';
-                persistData(true, 'cars');
-                renderAdminDashboard();
-                renderCarCodes();
-                updateCartAndSummary();
-                showToast(`เพิ่ม ${newCodes.length} โค้ดแล้ว`, 'success');
+            if (!raw) {
+                showToast('กรุณาใส่โค้ดที่ต้องการเพิ่ม', 'error');
+                return;
             }
+            const parsedCodes = raw.split(/\r?\n/).map(c => c.trim()).filter(Boolean);
+            if (parsedCodes.length === 0) return;
+
+            if (typeof window.fetchLatestCarProductsFromFirebase === 'function') {
+                const latestCars = await window.fetchLatestCarProductsFromFirebase();
+                if (Array.isArray(latestCars) && latestCars.length > 0) {
+                    carProducts = latestCars.map((c, idx) => ({
+                        ...c,
+                        badge: 'รุ่นรถ',
+                        codes: Array.isArray(c.codes) ? c.codes.map(x => String(x).trim()).filter(Boolean) : [],
+                        image: (c.image && String(c.image).trim()) ? c.image : (DEFAULT_PRODUCTS[idx % DEFAULT_PRODUCTS.length]?.image || DEFAULT_CAR_IMG)
+                    }));
+                }
+            }
+
+            const car = carProducts.find(c => c.id === carId);
+            if (!car) {
+                showToast('ไม่พบรุ่นรถที่เลือก', 'error');
+                return;
+            }
+
+            const existingCodes = Array.isArray(car.codes) ? car.codes.map(x => String(x).trim()).filter(Boolean) : [];
+            const existingSet = new Set(existingCodes);
+            const uniqueNewCodes = [];
+            for (const code of parsedCodes) {
+                if (!existingSet.has(code)) {
+                    existingSet.add(code);
+                    uniqueNewCodes.push(code);
+                }
+            }
+
+            if (uniqueNewCodes.length === 0) {
+                showToast('โค้ดเหล่านี้มีอยู่ในสต็อกอยู่แล้ว', 'info');
+                return;
+            }
+
+            car.codes = [...existingCodes, ...uniqueNewCodes];
+            document.getElementById('admin-new-codes').value = '';
+            persistData(true, 'cars');
+            renderAdminDashboard();
+            renderCarCodes();
+            updateCartAndSummary();
+            showToast(`เพิ่มสต็อก ${uniqueNewCodes.length} โค้ดแล้ว (รวม ${car.codes.length} โค้ด)`, 'success');
         }
 
         function copyText(text) {
@@ -2472,6 +2566,16 @@
             container.appendChild(toast);
             setTimeout(() => toast.remove(), 2600);
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSlipLightbox();
+                closeCustomerAuthModal();
+                closeTopupModal();
+                closeCartDrawer();
+                closeAdminLoginModal();
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
