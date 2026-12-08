@@ -921,7 +921,7 @@
     <!-- ========================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-        import { getDatabase, ref, update, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+        import { getDatabase, ref, set, update, get, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCzCLmIP1GT680hU0AVzy59kwzMO64Q8Rw",
@@ -936,22 +936,26 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-        const storeRootRef = ref(db, 'carcodes24h_coin_store');
+        const ROOT_PATH = 'carcodes24h_coin_store';
+        const storeRootRef = ref(db, ROOT_PATH);
         const connectedRef = ref(db, '.info/connected');
 
-        function setFirebaseSyncBadge(status) {
+        let isCloudReady = false;
+        let pendingSaveTimer = null;
+
+        function setFirebaseSyncBadge(status, customText = '') {
             const dot = document.getElementById('firebase-footer-dot');
             const text = document.getElementById('firebase-footer-text');
             if (!dot || !text) return;
             if (status === 'connected') {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                text.textContent = 'เชื่อมต่อฐานข้อมูล Firebase Cloud แล้ว';
+                text.textContent = customText || 'บันทึกและซิงก์ฐานข้อมูล Firebase Cloud แล้ว';
             } else if (status === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
-                text.textContent = 'กำลังบันทึกข้อมูลขึ้น Cloud...';
+                text.textContent = customText || 'กำลังบันทึกข้อมูลทั้งหมดขึ้น Firebase Cloud...';
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-rose-400';
-                text.textContent = 'กำลังเชื่อมต่อ Firebase Cloud...';
+                text.textContent = customText || 'เชื่อมต่อ Firebase Cloud ไม่สำเร็จ';
             }
         }
 
@@ -959,34 +963,146 @@
             setFirebaseSyncBadge(snap.val() === true ? 'connected' : 'offline');
         });
 
-        window.pushStoreToFirebase = async function(payload) {
+        // แปลง Array เป็น Object Map โดยใช้ id/phone เป็น Key เพื่อไม่ให้ข้อมูลทับกันหรือ index เพี้ยนใน Firebase
+        function arrayToKeyedMap(list, keyField, fallbackPrefix = 'item') {
+            const map = {};
+            if (!Array.isArray(list)) return map;
+            list.forEach((item, idx) => {
+                if (!item || typeof item !== 'object') return;
+                const rawKey = item[keyField] ? String(item[keyField]) : `${fallbackPrefix}_${idx}`;
+                const safeKey = rawKey.replace(/[.#$\[\]/]/g, '_');
+                map[safeKey] = { ...item, _orderIndex: idx };
+            });
+            return map;
+        }
+
+        // บันทึกทุกหมวดลง Firebase แยก Node ย่อยแบบครบถ้วน (รถ+รูป+สต็อกโค้ด, ข้อมูลลูกค้า+เหรียญ, ประวัติเติมเหรียญ+สลิป, ออเดอร์, บัญชีรับเงิน, ตั้งค่าร้าน)
+        window.pushStoreToFirebase = async function(payload, options = {}) {
             try {
                 setFirebaseSyncBadge('syncing');
-                const cleanPayload = JSON.parse(JSON.stringify(payload));
-                cleanPayload.updatedAt = Date.now();
-                await update(storeRootRef, cleanPayload);
-                setFirebaseSyncBadge('connected');
+                const clean = JSON.parse(JSON.stringify(payload || {}));
+
+                const carsMap = arrayToKeyedMap(clean.carProducts, 'id', 'car');
+                const walletsMap = arrayToKeyedMap(clean.customerWallets, 'phone', 'wallet');
+                const topupsMap = arrayToKeyedMap(clean.topupRequests, 'id', 'topup');
+                const ordersMap = arrayToKeyedMap(clean.orders, 'id', 'order');
+                const accountsMap = arrayToKeyedMap(clean.receivingAccounts, 'id', 'acc');
+
+                const settingsData = {
+                    adminOnline: clean.adminOnline !== undefined ? Boolean(clean.adminOnline) : true,
+                    adminPassword: clean.adminPassword || '123',
+                    topupPackages: Array.isArray(clean.topupPackages) ? clean.topupPackages : [20, 50, 100, 300],
+                    authorizedAdminDevices: Array.isArray(clean.authorizedAdminDevices) ? clean.authorizedAdminDevices : [],
+                    updatedAt: Date.now()
+                };
+
+                const scope = options.scope || 'all';
+                if (scope === 'cars') {
+                    await set(ref(db, `${ROOT_PATH}/carProductsMap`), carsMap);
+                    await set(ref(db, `${ROOT_PATH}/carProducts`), clean.carProducts || []);
+                    await update(ref(db, `${ROOT_PATH}/settings`), { updatedAt: Date.now() });
+                } else if (scope === 'wallets') {
+                    await set(ref(db, `${ROOT_PATH}/customerWalletsMap`), walletsMap);
+                    await set(ref(db, `${ROOT_PATH}/customerWallets`), clean.customerWallets || []);
+                } else {
+                    await Promise.all([
+                        set(ref(db, `${ROOT_PATH}/carProductsMap`), carsMap),
+                        set(ref(db, `${ROOT_PATH}/carProducts`), clean.carProducts || []),
+                        set(ref(db, `${ROOT_PATH}/customerWalletsMap`), walletsMap),
+                        set(ref(db, `${ROOT_PATH}/customerWallets`), clean.customerWallets || []),
+                        set(ref(db, `${ROOT_PATH}/topupRequestsMap`), topupsMap),
+                        set(ref(db, `${ROOT_PATH}/topupRequests`), clean.topupRequests || []),
+                        set(ref(db, `${ROOT_PATH}/ordersMap`), ordersMap),
+                        set(ref(db, `${ROOT_PATH}/orders`), clean.orders || []),
+                        set(ref(db, `${ROOT_PATH}/receivingAccountsMap`), accountsMap),
+                        set(ref(db, `${ROOT_PATH}/receivingAccounts`), clean.receivingAccounts || []),
+                        set(ref(db, `${ROOT_PATH}/settings`), settingsData),
+                        update(storeRootRef, {
+                            adminOnline: settingsData.adminOnline,
+                            adminPassword: settingsData.adminPassword,
+                            topupPackages: settingsData.topupPackages,
+                            authorizedAdminDevices: settingsData.authorizedAdminDevices,
+                            updatedAt: Date.now()
+                        })
+                    ]);
+                }
+
+                setFirebaseSyncBadge('connected', 'บันทึกข้อมูลทั้งหมดลง Firebase เรียบร้อยแล้ว');
+                return true;
             } catch (err) {
                 console.error('Firebase write error:', err);
-                setFirebaseSyncBadge('offline');
+                setFirebaseSyncBadge('offline', 'บันทึก Firebase ไม่สำเร็จ');
+                const errMsg = err && err.code === 'PERMISSION_DENIED'
+                    ? 'บันทึกไม่สำเร็จ: ติดสิทธิ์ Firebase Rules (PERMISSION_DENIED) กรุณาตั้ง .write: true ใน Firebase'
+                    : 'บันทึกข้อมูลขึ้น Firebase ไม่สำเร็จ: ' + (err && err.message ? err.message : 'กรุณาตรวจสอบการเชื่อมต่อ');
+                if (typeof showToast === 'function') {
+                    showToast(errMsg, 'error');
+                }
+                return false;
             }
         };
+
+        window.pushCarProductsToFirebase = async function(carsList) {
+            const fullPayload = typeof window.buildCloudPayload === 'function'
+                ? window.buildCloudPayload()
+                : { carProducts: carsList };
+            fullPayload.carProducts = carsList;
+            return await window.pushStoreToFirebase(fullPayload, { scope: 'cars' });
+        };
+
+        function normalizeCloudSnapshot(raw) {
+            if (!raw || typeof raw !== 'object') return raw;
+            const normalized = { ...raw };
+
+            function mapToSortedArray(mapObj, fallbackArr) {
+                if (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) {
+                    const arr = Object.values(mapObj).filter(v => v && typeof v === 'object');
+                    arr.sort((a, b) => (a._orderIndex ?? 9999) - (b._orderIndex ?? 9999));
+                    return arr.map(({ _orderIndex, ...rest }) => rest);
+                }
+                return Array.isArray(fallbackArr) ? fallbackArr : undefined;
+            }
+
+            const cars = mapToSortedArray(raw.carProductsMap, raw.carProducts);
+            if (cars) normalized.carProducts = cars;
+
+            const wallets = mapToSortedArray(raw.customerWalletsMap, raw.customerWallets);
+            if (wallets) normalized.customerWallets = wallets;
+
+            const topups = mapToSortedArray(raw.topupRequestsMap, raw.topupRequests);
+            if (topups) normalized.topupRequests = topups;
+
+            const orders = mapToSortedArray(raw.ordersMap, raw.orders);
+            if (orders) normalized.orders = orders;
+
+            const accs = mapToSortedArray(raw.receivingAccountsMap, raw.receivingAccounts);
+            if (accs) normalized.receivingAccounts = accs;
+
+            if (raw.settings && typeof raw.settings === 'object') {
+                if (raw.settings.adminOnline !== undefined) normalized.adminOnline = raw.settings.adminOnline;
+                if (raw.settings.adminPassword !== undefined) normalized.adminPassword = raw.settings.adminPassword;
+                if (raw.settings.topupPackages !== undefined) normalized.topupPackages = raw.settings.topupPackages;
+                if (raw.settings.authorizedAdminDevices !== undefined) normalized.authorizedAdminDevices = raw.settings.authorizedAdminDevices;
+            }
+            return normalized;
+        }
 
         (async function bootstrapFirebaseSync() {
             try {
                 const snap = await get(storeRootRef);
                 if (!snap.exists() && typeof window.buildCloudPayload === 'function') {
-                    await window.pushStoreToFirebase(window.buildCloudPayload());
+                    await window.pushStoreToFirebase(window.buildCloudPayload(), { scope: 'all' });
                 } else if (snap.exists() && typeof window.applyCloudSnapshot === 'function') {
-                    window.applyCloudSnapshot(snap.val());
+                    window.applyCloudSnapshot(normalizeCloudSnapshot(snap.val()));
                 }
+                isCloudReady = true;
             } catch (err) {
                 console.warn('Firebase initial read warning:', err);
             }
 
             onValue(storeRootRef, (snapshot) => {
                 if (snapshot.exists() && typeof window.applyCloudSnapshot === 'function') {
-                    window.applyCloudSnapshot(snapshot.val());
+                    window.applyCloudSnapshot(normalizeCloudSnapshot(snapshot.val()));
                 }
             });
         })();
@@ -1294,10 +1410,14 @@
             } catch (e) {}
         }
 
-        function persistData(syncCloud = true) {
+        function persistData(syncCloud = true, scope = 'all') {
             saveLocalCacheOnly();
-            if (syncCloud && !isApplyingCloudUpdate && typeof window.pushStoreToFirebase === 'function') {
-                window.pushStoreToFirebase(window.buildCloudPayload());
+            if (syncCloud && !isApplyingCloudUpdate) {
+                if (scope === 'cars' && typeof window.pushCarProductsToFirebase === 'function') {
+                    window.pushCarProductsToFirebase(carProducts);
+                } else if (typeof window.pushStoreToFirebase === 'function') {
+                    window.pushStoreToFirebase(window.buildCloudPayload());
+                }
             }
         }
 
@@ -1305,7 +1425,7 @@
             if (!cloudData || typeof cloudData !== 'object') return;
             isApplyingCloudUpdate = true;
             try {
-                if (Array.isArray(cloudData.carProducts) && cloudData.carProducts.length > 0) {
+                if (Array.isArray(cloudData.carProducts)) {
                     carProducts = cloudData.carProducts.map((car, idx) => ({
                         ...car,
                         codes: Array.isArray(car.codes) ? car.codes.filter(Boolean) : [],
@@ -1614,9 +1734,7 @@
                 return;
             }
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const resultData = e.target && e.target.result ? String(e.target.result) : '';
+            compressImageDataUrl(file, 900, 0.78).then(function(resultData) {
                 if (!resultData) {
                     showToast('ไม่สามารถอ่านไฟล์สลิปได้ กรุณาลองใหม่', 'error');
                     return;
@@ -1644,11 +1762,9 @@
                 const zoomBtn = document.getElementById('topup-slip-zoom-btn');
                 if (zoomBtn) zoomBtn.classList.remove('hidden');
                 showToast('แนบสลิปเติมเหรียญเรียบร้อยแล้ว', 'success');
-            };
-            reader.onerror = function() {
+            }).catch(function() {
                 showToast('เกิดข้อผิดพลาดในการเปิดไฟล์สลิป', 'error');
-            };
-            reader.readAsDataURL(file);
+            });
         }
 
         function submitTopupRequest() {
@@ -2524,17 +2640,17 @@
             lucide.createIcons();
         }
 
-        function handleReceivingQrUpload(event) {
+        async function handleReceivingQrUpload(event) {
             const file = event && event.target && event.target.files ? event.target.files[0] : null;
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                state.editingAccountQrData = e.target.result;
+            try {
+                state.editingAccountQrData = await compressImageDataUrl(file, 600, 0.82);
                 document.getElementById('rec-qr-url').value = '';
                 document.getElementById('rec-qr-file-label').textContent = `เลือกแล้ว: ${file.name}`;
                 updateReceivingQrPreview(state.editingAccountQrData);
-            };
-            reader.readAsDataURL(file);
+            } catch (e) {
+                showToast('ไม่สามารถอ่านรูปคิวอาร์โค้ดได้', 'error');
+            }
         }
 
         function previewReceivingQrFromUrl() {
@@ -2760,30 +2876,53 @@
             showToast('รีเซ็ตข้อมูลทั้งหมดแล้ว (รหัสแอดมินเริ่มต้นคือ 123)', 'info');
         }
 
-        function handleNewCarImageUpload(event) {
-            const file = event.target && event.target.files ? event.target.files[0] : null;
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('new-car-image').value = e.target.result;
-                document.getElementById('new-car-file-label').textContent = `เลือกแล้ว: ${file.name}`;
-            };
-            reader.readAsDataURL(file);
+        function compressImageDataUrl(file, maxWidth = 800, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(e.target.result);
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
         }
 
-        function adminUploadExistingCarImage(event, carId) {
+        async function handleNewCarImageUpload(event) {
+            const file = event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+            try {
+                const compressed = await compressImageDataUrl(file, 800, 0.78);
+                document.getElementById('new-car-image').value = compressed;
+                document.getElementById('new-car-file-label').textContent = `เลือกแล้ว: ${file.name}`;
+            } catch (e) {
+                showToast('ไม่สามารถอ่านไฟล์รูปภาพได้', 'error');
+            }
+        }
+
+        async function adminUploadExistingCarImage(event, carId) {
             const file = event.target && event.target.files ? event.target.files[0] : null;
             const car = carProducts.find(c => c.id === carId);
             if (!file || !car) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                car.image = e.target.result;
-                persistData(true);
+            try {
+                car.image = await compressImageDataUrl(file, 800, 0.78);
+                persistData(true, 'cars');
                 renderAdminDashboard();
                 renderCarCodes();
                 showToast(`อัปเดตรูปภาพ "${escapeHtml(car.name)}" แล้ว`, 'success');
-            };
-            reader.readAsDataURL(file);
+            } catch (e) {
+                showToast('ไม่สามารถอัปเดตรูปภาพได้', 'error');
+            }
         }
 
         function adminCreateNewCar() {
@@ -2811,11 +2950,11 @@
             document.getElementById('new-car-desc').value = '';
             document.getElementById('new-car-codes').value = '';
 
-            persistData(true);
+            persistData(true, 'cars');
             renderAdminDashboard();
             renderCarCodes();
             updateCartAndSummary();
-            showToast(`เพิ่มรุ่นรถ "${escapeHtml(name)}" สำเร็จ`, 'success');
+            showToast(`กำลังบันทึกรุ่นรถ "${escapeHtml(name)}" ขึ้นระบบ...`, 'info');
         }
 
         function adminSaveCarEdit(carId) {
@@ -2829,7 +2968,7 @@
             car.name = name;
             car.price = price;
             car.image = img || DEFAULT_CAR_IMG;
-            persistData(true);
+            persistData(true, 'cars');
             renderAdminDashboard();
             renderCarCodes();
             updateCartAndSummary();
@@ -2844,7 +2983,7 @@
             carProducts = carProducts.filter(c => c.id !== carId);
             state.cart = state.cart.filter(i => i.carId !== carId);
             if (state.selectedCarId === carId) state.selectedCarId = carProducts[0].id;
-            persistData(true);
+            persistData(true, 'cars');
             renderAdminDashboard();
             renderCarCodes();
             updateCartAndSummary();
@@ -2862,7 +3001,7 @@
             if (car && newCodes.length > 0) {
                 car.codes = [...(car.codes || []), ...newCodes];
                 document.getElementById('admin-new-codes').value = '';
-                persistData(true);
+                persistData(true, 'cars');
                 renderAdminDashboard();
                 renderCarCodes();
                 updateCartAndSummary();
@@ -2922,6 +3061,7 @@
                 document.getElementById('car-buyer-name').value = state.carBuyerName;
             }
 
+            let nicknameSyncTimer = null;
             document.getElementById('car-buyer-name').addEventListener('input', (e) => {
                 state.carBuyerName = e.target.value.trim();
                 const w = getCurrentWallet();
@@ -2929,6 +3069,12 @@
                 if (state.currentPhone) saveRememberedPhone(state.currentPhone, state.carBuyerName);
                 persistData(false);
                 updateCartAndSummary();
+                clearTimeout(nicknameSyncTimer);
+                if (state.currentPhone) {
+                    nicknameSyncTimer = setTimeout(() => {
+                        persistData(true, 'wallets');
+                    }, 800);
+                }
             });
 
             updateAdminOnlineStatusUI();
